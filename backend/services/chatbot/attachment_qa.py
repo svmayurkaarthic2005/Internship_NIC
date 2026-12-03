@@ -1204,8 +1204,8 @@ _OUTLINE_REQUEST_RE = re.compile(
 # rather than stopping at section headings.
 _CONTENT_REQUEST_RE = re.compile(
     r"\b(?:list|show|display|give|read|extract|explain|dump|print)\s+(?:me\s+)?"
-    r"(?:all(?:\s+of)?(?:\s+the)?|every(?:thing)?|the\s+(?:whole|entire|complete|full))\s+"
-    r"(?:the\s+)?"
+    r"(?:all(?:\s+of)?(?:\s+the)?|every(?:thing)?|(?:the\s+)?(?:whole|entire|complete|full))\s+"
+    r"(?:the\s+)?(?:(?:extracted|uploaded|available|stored|source|document|file)\s+)*"
     r"(?:data|info(?:rmation)?|content|contents|details?|text|document|doc|file|pdf|txt|docx|memo|report|rows?|records?|pages?)\b"
     r"|\b(?:show|give|read|explain|tell\s+me)\s+(?:everything\s+in\s+(?:it|this|that|the\s+(?:file|document|doc|pdf|txt|docx|memo))|"
     r"(?:the\s+)?(?:whole|entire|complete|full)\s+(?:file|document|doc|pdf|txt|docx|memo|text|contents?|data|information))\b"
@@ -1218,7 +1218,24 @@ _CONTENT_REQUEST_RE = re.compile(
     r"|\bdisplay\s+(?:the\s+)?(?:content|contents|information|data|text|document|doc|file|pdf|txt|docx)\b"
     r"|\bshow\s+all\s+pages?\b"
     r"|\bextract\s+and\s+display\b"
-    r"|\bgive\s+me\s+(?:the\s+)?complete\s+document\s+contents?\b",
+    r"|\bgive\s+me\s+(?:the\s+)?complete\s+document\s+contents?\b"
+    # Tamil script: "show/display the whole document / all contents / all data / every page".
+    # Matched as substrings, never with \b (virama trap); a summary cue is excluded by the caller.
+    r"|(?:முழு|அனைத்து|எல்லா|\ball)\s*(?:ஆவண|ஆவணத்தை|கோப்பை|கோப்பு|உள்ளடக்க|தகவல|விவரங்கள|விவரங்களை|பக்கங்கள|டேட்டா)"
+    r"[^\n]{0,30}?(?:காட்டு|காண்பி|காட்டுங்கள்|காட்டவும்|படி|பட்டியலிடு|கொடு|வெளிப்படுத்து|தா)"
+    r"|(?:ஆவணத்தின்|கோப்பின்)\s*(?:முழு|அனைத்து)\s*(?:உள்ளடக்கத்தை|உள்ளடக்கம்|தகவலை)"
+    # Tanglish: "full document kaattu", "ella data kaatu", "motha content display pannu".
+    # Tanglish, word order "<all> <document-ish noun> [um|ah] <show-verb>" or "<noun> <all> <verb>".
+    # Nouns are document words only ("details" is left out: "ella pending details kaatu" is an SIS list).
+    r"|\b(?:all|ella|ellam|ellame|full|fulla|motha|mothama|muzhu\w*|anaithum|complete|entire|whole)\s+"
+    r"(?:(?:document|doc|file|pdf|extracted|available|uploaded)\s+)*"
+    r"(?:contents?|data|info|information|pages?|document|doc|file|pdf|text)\s+(?:(?:um|ah|a|ellam|ellame)\s+)*"
+    r"(?:kaattu|kaatu|kaattunga|kaami|kaamunga|kudu|kodu|kudunga|kodunga|sollu|padi|podu|"
+    r"(?:display|show|list|print)\s+pannu)\b"
+    r"|\b(?:contents?|data|info|information|pages?|document|doc|file|pdf|text)\s+"
+    r"(?:ellame|ellam|muzhusa|muzhuvathum|mothama|fulla|full\s*a|motha)\s+(?:um\s+)?"
+    r"(?:kaattu|kaatu|kaattunga|kaami|kaamunga|kudu|kodu|kudunga|kodunga|sollu|padi|podu|"
+    r"(?:display|show|list|print)\s+pannu)\b",
     re.IGNORECASE,
 )
 
@@ -2209,6 +2226,84 @@ def _parse_failed_ocr_pages(status_detail: Optional[str]) -> List[int]:
     return out
 
 
+def _group_chars(g: Dict[str, Any]) -> int:
+    """Rendered size of one page/section block (heading, lines with their newlines, source line)."""
+    lines = g["lines"] or []
+    return (len("### " + g["heading"]) + sum(len(l) + 1 for l in lines)
+            + len(g["citation"]) + 20)
+
+
+def _cut_long_line(ln: str, room: int) -> List[str]:
+    """Cut one line longer than `room` into pieces: sentence end, else whitespace. A single token
+    longer than `room` is kept intact (the piece may exceed the budget; documented exception)."""
+    out: List[str] = []
+    while len(ln) > room:
+        win = ln[:room]
+        cut = -1
+        for m in re.finditer(r"[.!?।](?=\s)", win):
+            cut = m.end()
+        if cut < room * 0.4:                       # no useful sentence end: use whitespace
+            ws = win.rfind(" ")
+            cut = ws if ws >= room * 0.2 else -1      # a bullet prefix is not a place to cut
+        if cut <= 0:                               # one unbroken token: extend to its end, never split it
+            nxt = ln.find(" ", room)
+            cut = nxt if nxt > 0 else len(ln)
+        out.append(ln[:cut].rstrip())
+        ln = ln[cut:].lstrip()
+    if ln:
+        out.append(ln)
+    return out
+
+
+def _split_oversized_groups(groups: List[Dict[str, Any]], budget: int) -> List[Dict[str, Any]]:
+    """Cut a page whose rendered size exceeds `budget` into consecutive segments.
+
+    Cuts prefer line boundaries; a line longer than the budget is cut at a sentence end, else at
+    whitespace, and an unbroken token longer than the budget stays whole. Every character lands in
+    exactly one segment, in order. Each segment records `offset`, the character offset of its first
+    line inside the page's rendered text. The first segment keeps the page heading; later ones say
+    "(continued N/M)".
+    """
+    out: List[Dict[str, Any]] = []
+    for g in groups:
+        lines = g["lines"] or []
+        g.setdefault("offset", 0)
+        if _group_chars(g) <= budget or not lines:
+            out.append(g)
+            continue
+        room = max(budget - len("### " + g["heading"]) - len(g["citation"]) - 60, 500)
+        flat: List[str] = []
+        for ln in lines:
+            flat.extend(_cut_long_line(ln, room))
+        pieces: List[List[str]] = []
+        offsets: List[int] = []
+        cur: List[str] = []
+        size = 0
+        pos = 0
+        cur_start = 0
+        for ln in flat:
+            if cur and size + len(ln) + 1 > room:
+                pieces.append(cur)
+                offsets.append(cur_start)
+                cur, size, cur_start = [], 0, pos
+            cur.append(ln)
+            size += len(ln) + 1
+            pos += len(ln) + 1
+        if cur:
+            pieces.append(cur)
+            offsets.append(cur_start)
+        n = len(pieces)
+        for i, ls in enumerate(pieces):
+            seg = dict(g)
+            seg["lines"] = ls
+            seg["offset"] = offsets[i]
+            seg["chunks"] = g["chunks"] if i == 0 else []
+            seg["heading"] = (f"{g['heading']} (segment 1/{n})" if i == 0
+                              else f"{g['heading']} (continued {i + 1}/{n})")
+            out.append(seg)
+    return out
+
+
 def render_content_dump(
     docs: Sequence[ChatAttachment],
     all_chunks: Sequence[Evidence],
@@ -2260,7 +2355,13 @@ def render_content_dump(
         cite = ev.citation or ev.filename
         if groups and groups[-1]["document_id"] == ev.document_id and groups[-1]["citation"] == cite:
             groups[-1]["chunks"].append(ev)
-            groups[-1]["lines"].extend(_format_evidence_lines_as_bullets(body, preserve_numbered=True))
+            new_lines = _format_evidence_lines_as_bullets(body, preserve_numbered=True)
+            if new_lines and body[:1] in (" ", "\t") and groups[-1]["lines"]:
+                # The previous chunk was cut inside a line (at a space): keep that line whole.
+                first = re.sub(r"^(?:[-*•]\s+)", "", new_lines[0])
+                groups[-1]["lines"][-1] += " " + first
+                new_lines = new_lines[1:]
+            groups[-1]["lines"].extend(new_lines)
         else:
             loc = ev.location or {}
             page_num = loc.get("page") if loc.get("kind") == "page" else None
@@ -2329,18 +2430,19 @@ def render_content_dump(
                     _append_failed_group(last_doc_id, fp)
         groups = augmented_groups
 
+    # ── Split a page larger than one part, at stable offsets ───────────────
+    groups = _split_oversized_groups(groups, part_max_chars)
+
     # ── Paginate into parts ────────────────────────────────────────────────
     # Determine part boundaries: each part covers up to part_max_pages pages
     # or part_max_chars chars.  For small documents that fit in one part the
     # single-response path applies (no "Part X of Y" header noise).
-    total_chars_all = sum(
-        len("### " + g["heading"]) + sum(len(l) for l in g["lines"]) + len(g["citation"]) + 20
-        for g in groups
-    )
+    total_chars_all = sum(_group_chars(g) for g in groups)
     total_pages_all = len({g["page_num"] for g in groups if g.get("page_num") is not None})
 
     # Choose single-response vs multi-part.
     use_parts = (total_chars_all > part_max_chars or total_pages_all > part_max_pages) and len(groups) > 1
+    next_cursor: Optional[Dict[str, Any]] = None
 
     if use_parts:
         # Split groups into parts bounded by part_max_chars / part_max_pages.
@@ -2349,9 +2451,7 @@ def render_content_dump(
         cur_chars = 0
         cur_pages: set = set()
         for g in groups:
-            g_chars = (
-                len("### " + g["heading"]) + sum(len(l) for l in (g["lines"] or [])) + len(g["citation"]) + 20
-            )
+            g_chars = _group_chars(g)
             g_pages = {g["page_num"]} if g.get("page_num") is not None else set()
             would_overflow = (
                 cur_chars + g_chars > part_max_chars
@@ -2370,6 +2470,10 @@ def render_content_dump(
         total_parts = len(parts)
         part_index = max(0, min(part_index, total_parts - 1))
         active_groups = parts[part_index]
+        if part_index + 1 < total_parts:
+            _ng = parts[part_index + 1][0]
+            next_cursor = {"document_id": _ng["document_id"], "page": _ng.get("page_num"),
+                           "offset": _ng.get("offset", 0)}
         # Page range label for this part.
         part_pages = sorted({g["page_num"] for g in active_groups if g.get("page_num") is not None})
         if part_pages:
@@ -2390,7 +2494,9 @@ def render_content_dump(
     for idx, g in enumerate(active_groups):
         lines = g["lines"] or ["- (no text extracted)"]
         block = "\n".join([f"### {g['heading']}"] + lines + [f"- Source: {g['citation']}"])
-        if idx > 0 and running + len(block) + 2 > max_chars:
+        # A multi-part document is already bounded per part; the single-response cap only applies
+        # when the whole document was meant to fit in one response.
+        if not use_parts and idx > 0 and running + len(block) + 2 > max_chars:
             omitted_evs.extend(ev for rem in active_groups[idx:] for ev in rem["chunks"])
             break
         rendered_blocks.append(block)
@@ -2433,6 +2539,8 @@ def render_content_dump(
             f"(all {len(covered_cites)} source section(s) covered):"
         )
 
+    if total_pages_all:
+        header += f"\nTotal pages: {total_pages_all}"
     full_text = header + "\n\n" + "\n\n".join(rendered_blocks)
 
     # ── Continuation prompt or completion notice ───────────────────────────
@@ -2460,6 +2568,10 @@ def render_content_dump(
         "part_index": part_index,
         "has_more": has_more,
         "page_range_label": page_range_label,
+        # where the next part starts: validated again on every "continue"
+        "document_ids": sorted({str(g["document_id"]) for g in groups}),
+        "start": [active_groups[0].get("page_num"), active_groups[0].get("offset", 0)] if active_groups else None,
+        "next": next_cursor,
     } if use_parts else {"total_parts": 1, "part_index": 0, "has_more": False}
 
     return full_text, {
@@ -3727,7 +3839,17 @@ async def _answer_from_selected(
             doc_ids_ctx = last_ctx.get("document_ids") or []
             prior_q = last_ctx.get("prior_question") or ""
             # Match stored document ids to selected docs.
-            ctx_docs = [d for d in selected if str(d.id) in doc_ids_ctx] or selected
+            ctx_docs = [d for d in selected if str(d.id) in doc_ids_ctx]
+            if not ctx_docs:
+                # The file the cursor belongs to is gone (expired / removed): never page another one.
+                ta = language in ("ta", "tanglish")
+                return AttachmentPlan(
+                    kind=KIND_DETERMINISTIC,
+                    text=("இந்த ஆவணம் இனி கிடைக்கவில்லை. மீண்டும் பதிவேற்றி, முழு உள்ளடக்கத்தைக் காட்டு என்று கேளுங்கள்."
+                          if ta else
+                          "The document I was displaying is no longer available. Please upload it again "
+                          "and ask for the full contents."),
+                    sources=[d.filename for d in selected], document_ids=[str(d.id) for d in selected])
             all_chunks = await attachment_store.document_chunks(
                 db, officer_id, session_id, [d.id for d in ctx_docs])
             if all_chunks:
@@ -3735,6 +3857,19 @@ async def _answer_from_selected(
                 trunc_notes_pg = _doc_truncation_notes(ctx_docs)
                 text, coverage = render_content_dump(
                     ctx_docs, all_chunks, language, part_index=next_part)
+                # The stored cursor names the exact spot (document, page, character offset) the next
+                # part must start at; if the stored text no longer produces that spot, do not guess.
+                _expect = pagination.get("next")
+                _got = (coverage.get("pagination") or {}).get("start")
+                if _expect and _got and (_expect.get("page"), _expect.get("offset", 0)) != tuple(_got):
+                    ta = language in ("ta", "tanglish")
+                    return AttachmentPlan(
+                        kind=KIND_DETERMINISTIC,
+                        text=("எங்கு நிறுத்தினோம் என்பதை உறுதிப்படுத்த முடியவில்லை. முழு உள்ளடக்கத்தை மீண்டும் கேளுங்கள்."
+                              if ta else
+                              "I can no longer verify where the last part ended. Please ask for the full "
+                              "contents again."),
+                        sources=[d.filename for d in ctx_docs], document_ids=[str(d.id) for d in ctx_docs])
                 return AttachmentPlan(
                     kind=KIND_DETERMINISTIC, text=text,
                     sources=[d.filename for d in ctx_docs],

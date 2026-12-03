@@ -1211,9 +1211,18 @@ function formatMarkdownText(raw) {
     let formatted = processedLines.join('\n');
     formatted = formatted.replace(/\n{3,}/g, '\n\n');
     // Bullet lists: lines starting with •, -, or *
-    formatted = formatted.replace(/((?:^[•\-\*]\s+.+(?:\n|$))+)/gm, m => '<ul>' + m.trim().split('\n').map(l => '<li>' + l.replace(/^[•\-\*]\s+/, '') + '</li>').join('') + '</ul>');
+    formatted = formatted.replace(/((?:^[•\-\*]\s+.+(?:\n|$))+)/gm, m => '<ul>' + m.trim().split('\n').map(l => '<li>' + l.replace(/^[•\-\*]\s+/, '') + '</li>').join('') + '</ul>\n');  // keep the newline: a numbered line right after a bullet must still start a line
     // Numbered lists: lines starting with "1. "
-    formatted = formatted.replace(/((?:^\d+\.\s+.+(?:\n|$))+)/gm, m => '<ol>' + m.trim().split('\n').map(l => '<li>' + l.replace(/^\d+\.\s+/, '') + '</li>').join('') + '</ol>');
+    // Source numbering is kept: a run starting at N gets <ol start="N">; a run with gaps or repeats
+    // (1, 3, 4) numbers each <li value="N">, so the browser never renumbers a source document.
+    formatted = formatted.replace(/((?:^\d+\.\s+.+(?:\n|$))+)/gm, m => {
+        const items = m.trim().split('\n');
+        const nums = items.map(l => parseInt(l, 10));
+        const consecutive = nums.every((n, i) => n === nums[0] + i);
+        const lis = items.map((l, i) => '<li' + (consecutive ? '' : ' value="' + nums[i] + '"') + '>' +
+            l.replace(/^\d+\.\s+/, '') + '</li>').join('');
+        return '<ol' + (consecutive && nums[0] !== 1 ? ' start="' + nums[0] + '"' : '') + '>' + lis + '</ol>';
+    });
     
     // Collapse newlines to <br> for prose, avoiding extraneous breaks around block tags
     formatted = formatted.replace(/\n{2,}/g, '<br><br>');
@@ -1291,6 +1300,7 @@ function sanitizeBotHtml(html) {
                 let keep = false;
                 if (name === 'class' || name === 'colspan' || name === 'rowspan' || name === 'title'
                     || name === 'aria-label' || name.startsWith('data-')) keep = true;
+                else if ((name === 'start' && tag === 'ol') || (name === 'value' && tag === 'li')) keep = /^\d{1,6}$/.test(value);
                 else if (name === 'style') keep = !/url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:/i.test(value);
                 else if (name === 'href') keep = /^\s*(#|javascript:void\(0\);?)\s*$/i.test(value);
                 else if (name === 'onclick') keep = _SAFE_ONCLICK.some(re => re.test(value));

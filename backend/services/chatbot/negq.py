@@ -310,6 +310,7 @@ def rewrite(message: str, chat_history=None) -> Optional[str]:
 _EXPL_VERBS = ("explain", "describe", "elaborate", "clarify")
 _EXPL_BRIEF = ("briefly", "brief", "shortly", "short", "quickly", "simply", "summarise", "summarize")
 _EXPL_TA = ("விளக்கு", "விளக்கவும்", "சுருக்கமாக", "சுருக்கமா")
+_EXPL_DOC_WORDS = {"document", "doc", "file", "pdf", "docx", "txt", "memo", "attachment", "pages", "page"}
 _EXPL_FILL = {"me", "pls", "plz", "please", "about", "the", "a", "an", "in", "detail", "details", "to"}
 
 
@@ -332,6 +333,10 @@ def explain_rewrite(message: str) -> Optional[str]:
         elif w not in _EXPL_FILL:
             rest.append(t)
     if not (hit and rest and len(rest) <= 4):
+        return None
+    # "summarize the entire document" is a request about an uploaded file, not "explain <subject>": rewriting it
+    # turned a summary into a verbatim content dump
+    if any(r.lower().strip(",") in _EXPL_DOC_WORDS for r in rest):
         return None
     # one word is a definition ("what is ZDT"): that form is never read as a field of the application in view
     rest = [{"பட்டா": "patta", "சிட்டா": "chitta"}.get(r, r) for r in rest]

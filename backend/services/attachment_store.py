@@ -170,6 +170,28 @@ def _merge_location(a: Dict[str, Any], b: Dict[str, Any]) -> Optional[Dict[str, 
     return None            # tables are never merged: "table 2" must stay exact
 
 
+_SENTENCE_END_RE = re.compile(r"[.!?।](?=\s)")
+
+
+def _safe_cut(body: str, floor: int, end: int) -> int:
+    """Where to end a chunk that would run to `end`: the latest paragraph break in [floor, end),
+    else line break, else sentence end, else whitespace; `end` itself if the window holds none
+    (one unbroken token longer than the window is cut, as before)."""
+    p = body.rfind("\n\n", floor, end)
+    if p >= 0:
+        return p
+    p = body.rfind("\n", floor, end)
+    if p >= 0:
+        return p
+    last = -1
+    for m in _SENTENCE_END_RE.finditer(body, floor, end):
+        last = m.end()
+    if last > 0:
+        return last
+    p = body.rfind(" ", floor, end)
+    return p if p >= 0 else end
+
+
 def build_chunks(filename: str, segments: Sequence[Segment],
                  chunk_chars: Optional[int] = None,
                  overlap: Optional[int] = None) -> List[Tuple[str, Dict[str, Any]]]:
@@ -200,11 +222,21 @@ def build_chunks(filename: str, segments: Sequence[Segment],
             flush()
             start = 0
             while start < len(body):
-                piece = body[start:start + size]
+                end = min(start + size, len(body))
+                if end < len(body):
+                    # Cut at a line end, else a space, in the last 40% of the window, so a word is
+                    # never split between two chunks (the full-text display must show every word whole).
+                    cut = _safe_cut(body, start + int(size * 0.6), end)
+                    if cut > start:
+                        end = cut
+                piece = body[start:end]
                 out.append((piece.strip(), dict(seg.location)))
-                if start + size >= len(body):
+                if end >= len(body):
                     break
-                start += max(1, size - lap)
+                nxt = max(start + 1, end - lap)
+                ws = min((i for i in (body.find(" ", nxt, end), body.find("\n", nxt, end)) if i >= 0),
+                         default=-1)
+                start = ws + 1 if ws >= 0 else nxt          # the overlap starts on a word boundary
             continue
         if pending_loc is None:
             pending_text, pending_loc = body, dict(seg.location)

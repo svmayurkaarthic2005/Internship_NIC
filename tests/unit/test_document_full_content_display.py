@@ -661,3 +661,365 @@ async def test_large_document_over_20kb_auto_paginates_under_defaults(
     assert "Part 1 of " in text
     assert "Record 001" in text
 
+
+
+# ── 14. "summarize ..." must not be rewritten into "explain ..." (a verbatim dump) ──
+
+def test_summarize_document_is_not_rewritten_to_explain():
+    from backend.services.chatbot import negq
+    for q in ["summarize the entire document", "summarise this document", "summarize the file"]:
+        assert negq.explain_rewrite(q) is None, q
+    assert negq.explain_rewrite("explain ISD") == "what is ISD"  # glossary rewrite unchanged
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# P3.6 privacy-safe revalidation: synthetic fixtures, Tamil, integrity, cursor
+# ═════════════════════════════════════════════════════════════════════════════
+
+import types
+
+P36_A = FIX / "p36_a_two_page.pdf"
+P36_B = FIX / "p36_b_ten_page.pdf"
+P36_C = FIX / "p36_c_forty_page.pdf"
+P36_D = FIX / "p36_d_resume_nila.pdf"
+P36_E_TXT = FIX / "p36_e_tamil_notes.txt"
+P36_E_DOCX = FIX / "p36_e_tamil_notes.docx"
+
+_WRAPPER_RE = re.compile(
+    r"^(?:### |- Source:|---$|End of Part|Complete document contents|\*\*Part |Total pages:|"
+    r"Extracted contents of|All \d+ part\(s\) displayed)")
+
+
+def _words_delivered(responses):
+    """Delivered text reduced to its source words: wrappers dropped, list bullets stripped."""
+    out = []
+    for resp in responses:
+        for ln in resp.splitlines():
+            s = ln.strip()
+            if not s or _WRAPPER_RE.match(s):
+                continue
+            s = re.sub(r"^(?:[-*•]\s+)", "", s)
+            out.extend(s.split())
+    return out
+
+
+def _words_source(raw: bytes, filename: str):
+    d = doc_extract.extract(Path(filename).suffix.lower(), raw)
+    out = []
+    for seg in d.segments:
+        for ln in seg.text.splitlines():
+            s = re.sub(r"^(?:[-*•]\s+)", "", ln.strip())
+            out.extend(s.split())
+    return out
+
+
+@pytest.fixture
+def no_llm(monkeypatch):
+    from backend.services import rag
+
+    def _fail(*a, **k):
+        pytest.fail("LLM must not be called for a deterministic full-document display")
+
+    m = MagicMock()
+    m.astream = AsyncMock(side_effect=_fail)
+    m.ainvoke = AsyncMock(side_effect=_fail)
+    monkeypatch.setattr(rag, "llm", m)
+
+
+async def _display_all(db, officer, sid, first="Show all document contents.", limit=12):
+    from backend.services.chatbot.orchestrator import process_chat
+    res = [await process_chat(first, sid, officer, db, chat_history=[])]
+    while res[-1].get("coverage", {}).get("pagination", {}).get("has_more") and len(res) < limit:
+        res.append(await process_chat("Continue.", sid, officer, db, chat_history=[]))
+    return res
+
+
+# ── 18. Full-content intent: English, Tamil, Tanglish; kept apart from outline / summary / QA ──
+
+@pytest.mark.parametrize("q", [
+    "list all data", "display the content", "show all content", "show the entire document",
+    "show the complete document", "display all information", "give me all contents",
+    "show all pages", "extract and display everything", "show the full text",
+    "display the content again",
+    "முழு ஆவணத்தையும் காட்டு", "ஆவணத்தின் முழு உள்ளடக்கத்தை காட்டு", "அனைத்து தகவல்களையும் காட்டு",
+    "எல்லா விவரங்களையும் காட்டுங்கள்",
+    "full document kaattu", "ella data kaattu", "document muzhusa kaattu",
+])
+def test_full_content_phrases_recognised(q):
+    assert aq.is_content_request(q), q
+    assert aq._is_verbatim_content_request(q), q
+
+
+@pytest.mark.parametrize("q", [
+    "show the document outline", "list the section headings", "show the table of contents",
+    "summarize the document", "give me a brief overview", "explain the key points",
+    "what projects are described?", "what date is mentioned?", "what technologies are listed?",
+    "ஆவணத்தின் சுருக்கம் சொல்லு", "document summary sollu", "இந்த ஆவணத்தில் என்ன திட்டங்கள் உள்ளன?",
+])
+def test_outline_summary_and_qa_are_not_full_content(q):
+    assert not aq._is_verbatim_content_request(q), q
+
+
+# ── 19. Ordered integrity on the 2-, 10- and 40-page synthetic PDFs ──────────
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path,pages,min_parts", [(P36_A, 2, 1), (P36_B, 10, 1), (P36_C, 40, 3)])
+async def test_synthetic_pdf_full_display_is_ordered_complete_and_llm_free(
+    db_session, test_officer, no_embeddings, no_llm, path, pages, min_parts
+):
+    raw = path.read_bytes()
+    sid, doc = await _upload_bytes(db_session, test_officer, path.name, raw)
+    res = await _display_all(db_session, test_officer, sid)
+    texts = [r["response"] for r in res]
+    assert len(res) >= min_parts
+    assert all(r["attachment_kind"] == aq.KIND_DETERMINISTIC for r in res)
+    assert not res[-1]["coverage"]["pagination"]["has_more"]
+    # the word sequence delivered == the word sequence extracted: nothing missing, repeated or reordered
+    assert _words_delivered(texts) == _words_source(raw, path.name)
+    joined = "\n".join(texts)
+    heads = [int(n) for n in re.findall(r"^### Page (\d+)", joined, re.M)]
+    assert heads == list(range(1, pages + 1)), "page headings repeated, skipped or out of order"
+    if path is not P36_A:
+        for i in range(1, pages + 1):
+            for tag in (f"PAGE_{i:03d}_MARKER", f"UNIQUE_FACT_{i:03d}_A", f"UNIQUE_FACT_{i:03d}_B"):
+                assert joined.count(tag) == 1, tag
+        order = [joined.index(f"PAGE_{i:03d}_MARKER") for i in range(1, pages + 1)]
+        assert order == sorted(order)
+    assert f"Total pages: {pages}" in texts[0] or min_parts > 1
+
+
+@pytest.mark.asyncio
+async def test_forty_page_pdf_needs_several_parts_with_stated_ranges(
+    db_session, test_officer, no_embeddings, no_llm
+):
+    sid, _ = await _upload_bytes(db_session, test_officer, P36_C.name, P36_C.read_bytes())
+    res = await _display_all(db_session, test_officer, sid)
+    n = res[0]["coverage"]["pagination"]["total_parts"]
+    assert n >= 3 and len(res) == n
+    for i, r in enumerate(res, 1):
+        assert f"Part {i} of {n}" in r["response"]
+        assert r["coverage"]["pagination"]["has_more"] == (i < n)
+    assert f"All {n} part(s) displayed." in res[-1]["response"]
+
+
+# ── 20. A page larger than one part is cut at stable offsets ─────────────────
+
+def _fake_doc():
+    return types.SimpleNamespace(id=uuid.uuid4(), filename="big.pdf", status_detail=None)
+
+
+def _pages_ev(d, pages):
+    return [st.Evidence(str(d.id), d.filename, i, txt, f"big.pdf, page {i + 1}",
+                        {"kind": "page", "page": i + 1}) for i, txt in enumerate(pages)]
+
+
+def _all_parts(d, ev):
+    parts, covs, i = [], [], 0
+    while True:
+        text, cov = aq.render_content_dump([d], ev, "en", part_index=i)
+        parts.append(text)
+        covs.append(cov)
+        if not cov["pagination"]["has_more"]:
+            return parts, covs
+        i += 1
+
+
+def test_oversized_page_is_split_without_loss_or_overlap():
+    d = _fake_doc()
+    sentences = " ".join(f"Sentence number {i:05d} states fact {i * 3}." for i in range(1500))   # one 60 KB line
+    rows = "\n".join(f"row {i:05d} " + ("x" * 60) for i in range(700))
+    pages = ["Intro line page one", rows + "\n" + sentences, "Closing line page three"]
+    parts, covs = _all_parts(d, _pages_ev(d, pages))
+    assert len(parts) >= 4
+    assert all(len(t) < aq.FULL_TEXT_PART_MAX_CHARS + 1500 for t in parts), "a part exceeded its budget"
+    assert _words_delivered(parts) == " ".join(pages).split(), "text lost, repeated or reordered"
+    assert "(continued" in "\n".join(parts)
+    # a sentence is never cut in the middle: every segment of the long line ends at a sentence end
+    for t in parts:
+        for ln in t.splitlines():
+            if ln.startswith("- Sentence number") and not ln.rstrip().endswith("."):
+                pytest.fail("a sentence was split across segments")
+
+
+def test_single_unbroken_token_longer_than_budget_is_kept_whole():
+    d = _fake_doc()
+    token = "L" * 45000
+    parts, _ = _all_parts(d, _pages_ev(d, ["before", token, "after"]))
+    assert any(token in t for t in parts), "the unbroken token was cut"
+    assert _words_delivered(parts) == ["before", token, "after"]
+
+
+def test_one_page_document_larger_than_a_part_paginates_with_page_and_offset_cursor():
+    d = _fake_doc()
+    page = "\n".join(f"line {i:05d} " + ("y" * 70) for i in range(1200))                  # ~96 KB on one page
+    parts, covs = _all_parts(d, _pages_ev(d, [page]))
+    assert len(parts) >= 5
+    assert _words_delivered(parts) == page.split()
+    starts = [c["pagination"]["start"] for c in covs]
+    assert all(s[0] == 1 for s in starts) and [s[1] for s in starts] == sorted({s[1] for s in starts})
+    for c, nxt in zip(covs, covs[1:]):
+        assert c["pagination"]["next"]["offset"] == nxt["pagination"]["start"][1]
+        assert c["pagination"]["next"]["page"] == 1 and c["pagination"]["document_ids"] == [str(d.id)]
+
+
+def test_forty_pages_with_one_exceptionally_long_page_and_multiple_large_pages():
+    d = _fake_doc()
+    pages = [f"PAGE_{i:03d} fact {i * 11} " + "word " * 40 for i in range(1, 41)]
+    pages[6] = "\n".join(f"big7 {j:05d} " + "z" * 60 for j in range(900))
+    pages[19] = " ".join(f"Sentence {j:05d} ends here." for j in range(1500))
+    pages[30] = "\n\n".join(f"Paragraph {j:04d}. " + "q" * 400 for j in range(120))
+    parts, _ = _all_parts(d, _pages_ev(d, pages))
+    joined = "\n".join(parts)
+    assert [int(n) for n in re.findall(r"^### Page (\d+)", joined, re.M) if True][:1] == [1]
+    assert _words_delivered(parts) == " ".join(pages).split()
+    heads = []
+    for n in re.findall(r"^### Page (\d+)", joined, re.M):
+        if not heads or heads[-1] != int(n):
+            heads.append(int(n))
+    assert heads == list(range(1, 41))
+
+
+def test_page_boundary_inside_a_sentence_and_numbered_lists_and_tables_survive():
+    d = _fake_doc()
+    pages = ["1. First item\n2. Second item\nThe sentence starts on page one and",
+             "continues on page two. 3. Third item\nDesk | Items | Status\nNorth | 12 | Done"]
+    parts, _ = _all_parts(d, _pages_ev(d, pages))
+    assert _words_delivered(parts) == " ".join(pages).split()
+
+
+# ── 21. Cursor: advances only after delivery; scoped to session, officer and file ──
+
+@pytest.mark.asyncio
+async def test_interrupted_delivery_does_not_advance_the_cursor(
+    db_session, test_officer, no_embeddings, no_llm, monkeypatch
+):
+    from backend.services.chatbot.orchestrator import process_chat, process_chat_stream
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_CHARS", 1200)
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_PAGES", 3)
+    sid, _ = await _upload_bytes(db_session, test_officer, LONG_DOSSIER_PDF.name, LONG_DOSSIER_PDF.read_bytes())
+    r1 = await process_chat("Show all pages.", sid, test_officer, db_session, chat_history=[])
+    assert "Part 1 of " in r1["response"]
+
+    # the officer's connection drops after the first piece of Part 2
+    agen = process_chat_stream("Continue.", sid, test_officer, db_session, chat_history=[])
+    first = await agen.__anext__()
+    assert b"content" in first
+    await agen.aclose()
+
+    # retry: the cursor is still after Part 1, so Part 2 is sent again in full
+    r2 = await process_chat("Continue.", sid, test_officer, db_session, chat_history=[])
+    assert "Part 2 of " in r2["response"], r2["response"][:120]
+    r3 = await process_chat("Continue.", sid, test_officer, db_session, chat_history=[])
+    assert "Part 3 of " in r3["response"]
+
+
+@pytest.mark.asyncio
+async def test_new_full_display_request_resets_the_cursor(
+    db_session, test_officer, no_embeddings, no_llm, monkeypatch
+):
+    from backend.services.chatbot.orchestrator import process_chat
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_CHARS", 1200)
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_PAGES", 3)
+    sid, _ = await _upload_bytes(db_session, test_officer, LONG_DOSSIER_PDF.name, LONG_DOSSIER_PDF.read_bytes())
+    await process_chat("Show all pages.", sid, test_officer, db_session, chat_history=[])
+    await process_chat("Continue.", sid, test_officer, db_session, chat_history=[])
+    again = await process_chat("Show all document contents.", sid, test_officer, db_session, chat_history=[])
+    assert "Part 1 of " in again["response"]
+
+
+@pytest.mark.asyncio
+async def test_continue_in_a_fresh_chat_does_not_inherit_another_sessions_cursor(
+    db_session, test_officer, no_embeddings, no_llm, monkeypatch
+):
+    from backend.services.chatbot.orchestrator import create_chat_session, process_chat
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_CHARS", 1200)
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_PAGES", 3)
+    sid, _ = await _upload_bytes(db_session, test_officer, LONG_DOSSIER_PDF.name, LONG_DOSSIER_PDF.read_bytes())
+    await process_chat("Show all pages.", sid, test_officer, db_session, chat_history=[])
+    other = str((await create_chat_session(db_session, str(test_officer.officer_id))).id)
+    r = await process_chat("Continue.", other, test_officer, db_session, chat_history=[])
+    assert "Part 2 of" not in r["response"] and "BATCH_FACT" not in r["response"]
+
+
+@pytest.mark.asyncio
+async def test_other_officer_cannot_page_or_read_a_foreign_session(
+    db_session, test_officer, secondary_officer, no_embeddings, no_llm, monkeypatch
+):
+    from backend.services.chatbot.orchestrator import process_chat
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_CHARS", 1200)
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_PAGES", 3)
+    sid, _ = await _upload_bytes(db_session, test_officer, LONG_DOSSIER_PDF.name, LONG_DOSSIER_PDF.read_bytes())
+    await process_chat("Show all pages.", sid, test_officer, db_session, chat_history=[])
+    for q in ("Continue.", "Show all document contents."):
+        r = await process_chat(q, sid, secondary_officer, db_session, chat_history=[])
+        assert "BATCH_FACT" not in r["response"] and "### Page" not in r["response"], q
+
+
+@pytest.mark.asyncio
+async def test_continue_after_the_file_expired_never_pages_something_else(
+    db_session, test_officer, no_embeddings, no_llm, monkeypatch
+):
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy import update
+    from backend.models import ChatAttachment
+    from backend.services.chatbot.orchestrator import process_chat
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_CHARS", 1200)
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_PAGES", 3)
+    sid, doc = await _upload_bytes(db_session, test_officer, LONG_DOSSIER_PDF.name, LONG_DOSSIER_PDF.read_bytes())
+    await process_chat("Show all pages.", sid, test_officer, db_session, chat_history=[])
+    await db_session.execute(update(ChatAttachment).where(ChatAttachment.id == doc.id)
+                             .values(expires_at=datetime.now(timezone.utc) - timedelta(minutes=1)))
+    await db_session.commit()
+    r = await process_chat("Continue.", sid, test_officer, db_session, chat_history=[])
+    assert "BATCH_FACT" not in r["response"] and "### Page" not in r["response"]
+
+
+@pytest.mark.asyncio
+async def test_continue_with_two_files_uses_the_file_the_cursor_belongs_to(
+    db_session, test_officer, no_embeddings, no_llm, monkeypatch
+):
+    from backend.services.chatbot.orchestrator import process_chat
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_CHARS", 1200)
+    monkeypatch.setattr(aq, "FULL_TEXT_PART_MAX_PAGES", 3)
+    sid, _ = await _upload_bytes(db_session, test_officer, LONG_DOSSIER_PDF.name, LONG_DOSSIER_PDF.read_bytes())
+    await _upload_bytes(db_session, test_officer, P36_A.name, P36_A.read_bytes(), session_id=sid)
+    r1 = await process_chat(f"Show all pages of {LONG_DOSSIER_PDF.name}", sid, test_officer, db_session, chat_history=[])
+    assert "Part 1 of " in r1["response"]
+    r2 = await process_chat("Continue.", sid, test_officer, db_session, chat_history=[])
+    assert "Part 2 of " in r2["response"] and "ALPHA_END_MARKER" not in r2["response"]
+
+
+# ── 22. Tamil and synthetic-resume coverage ──────────────────────────────────
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", [P36_E_TXT, P36_E_DOCX])
+@pytest.mark.parametrize("q", ["முழு ஆவணத்தையும் காட்டு", "full document kaattu", "Show all content."])
+async def test_tamil_document_full_display_keeps_every_line(
+    db_session, test_officer, no_embeddings, no_llm, path, q
+):
+    from backend.services.chatbot.orchestrator import process_chat
+    sid, _ = await _upload_bytes(db_session, test_officer, path.name, path.read_bytes())
+    r = await process_chat(q, sid, test_officer, db_session, chat_history=[])
+    assert r["attachment_kind"] == aq.KIND_DETERMINISTIC
+    assert _words_delivered([r["response"]]) == _words_source(path.read_bytes(), path.name)
+    assert "TAMIL_END_MARKER" in r["response"] and "குளக்கரை புனரமைப்பு" in r["response"]
+
+
+@pytest.mark.asyncio
+async def test_synthetic_resume_project_questions_then_full_display(
+    db_session, test_officer, no_embeddings
+):
+    """Project extraction stays on the evidence path; only the last question is a verbatim dump."""
+    from backend.services.rag import parse_intent
+    sid, _ = await _upload_bytes(db_session, test_officer, P36_D.name, P36_D.read_bytes())
+    for q in ("What projects are mentioned?", "List all projects in the document."):
+        plan = await aq.plan_answer(db_session, test_officer, sid, q, parse_intent(q), "en")
+        assert plan is not None
+        assert plan.kind != aq.KIND_REFUSAL, q
+    plan = await aq.plan_answer(db_session, test_officer, sid, "Show all extracted document contents.",
+                                parse_intent("Show all extracted document contents."), "en")
+    assert plan.kind == aq.KIND_DETERMINISTIC
+    text, _cov = await aq.execute_plan(plan, message="Show all extracted document contents.", language="en")
+    for name in ("Harvest Planner", "Bus Arrival Board", "Library Shelf Locator", "NA-LATE-9917"):
+        assert name in text
+    assert text.index("Harvest Planner") < text.index("Bus Arrival Board") < text.index("Library Shelf Locator")

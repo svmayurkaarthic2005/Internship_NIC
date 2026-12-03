@@ -60,6 +60,22 @@ d = render('### Page 1\n- Visit date: 18 October 2026\n- Ward: 102');
 check('markdown-headed document bullets not coerced into record card', !d.querySelector('.data-table-card') && !!d.querySelector('h3') && d.querySelectorAll('li').length === 2);
 d = render('Line with <b>bold</b> & a <script>alert(1)<\/script> tag');
 check('mixed text sanitized', !d.querySelector('script'));
+d = render('4. Allocation table\n5. Field inspection\n6. Final recommendation');
+check('list starting at 4 renders as ol start=4', d.querySelector('ol[start="4"]') && d.querySelectorAll('ol li').length === 3);
+d = render('1. First step\n3. Third step\n4. Fourth step');
+check('non-consecutive list keeps its numbers (li value)', [...d.querySelectorAll('ol li')].map(l => l.getAttribute('value')).join() === '1,3,4');
+d = render('1. First\n2. Second\n3. Third');
+check('ordinary 1..k list is a plain ol (no start / value)', d.querySelectorAll('ol li').length === 3 && !d.querySelector('ol[start]') && !d.querySelector('li[value]'));
+d = render('1. Parent\n   1. child a\n   2. child b\n2. Parent two');
+check('nested-looking list keeps every source number', d.textContent.includes('child a') && d.textContent.includes('Parent two'));
+d = render('- Plan A\n4. Allocation table\n5. Field inspection\n6. Final recommendation\n- Plan B\n1. First step\n3. Third step\n4. Fourth step');
+check('numbered run right after a bullet keeps its own ol (start=4 / li values 1,3,4)',
+    d.querySelectorAll('ol').length === 2 && d.querySelector('ol[start="4"]') && d.querySelector('ol[start="4"]').children.length === 3 &&
+    [...d.querySelectorAll('ol')[1].children].map(l => l.getAttribute('value')).join() === '1,3,4' && !d.querySelector('ul li').textContent.includes('4.'));
+d = render('<ol start="javascript:alert(1)" onclick="alert(1)"><li value="x1" onclick="alert(1)">t</li></ol>');
+check('start / value accept digits only; handlers removed', !d.querySelector('ol[start]') && !d.querySelector('li[value]') && !d.querySelector('[onclick]'));
+d = render('<ol start="7"><li value="9">t</li></ol>');
+check('digit start / value kept by the sanitizer', d.querySelector('ol[start="7"]') && d.querySelector('li[value="9"]'));
 
 setTimeout(() => {
     check('no payload executed', window.__xssFired === false);
