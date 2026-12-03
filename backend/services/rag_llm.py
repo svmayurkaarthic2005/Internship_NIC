@@ -51,14 +51,36 @@ llm = ChatOllama(
     temperature=0.1,
     num_predict=settings.LLM_NUM_PREDICT,
     num_ctx=settings.LLM_NUM_CTX,
-    # Give up on a dead connection instead of waiting for ever.
-    client_kwargs={"timeout": settings.LLM_HTTP_READ_TIMEOUT},
+    num_gpu=settings.LLM_NUM_GPU,
+    # Give up on a dead connection instead of waiting for ever. The HTTP timeout is a backstop
+    # ABOVE the app's own deadlines (LLM_TIMEOUT_SECONDS, the stream deadlines in llm_gate): at
+    # 100 s it fired first on a CPU-only host, as an httpx.ReadTimeout with an empty message,
+    # and a slow-but-working answer was reported as "an error processing your request".
+    client_kwargs={"timeout": max(settings.LLM_HTTP_READ_TIMEOUT, settings.LLM_TIMEOUT_SECONDS,
+                                  settings.LLM_STREAM_TOTAL_SECONDS) + 5},
 )
 
 _BUSY_TEXT = ("The assistant is busy answering other questions right now. "
               "Please try again in a moment.")
 _STALLED_TEXT = ("The model stopped responding, so this reply was cut short. "
                  "Please ask again.")
+# Nothing was generated at all: "cut short" would claim an answer was started.
+_NO_START_TEXT = ("The model did not start answering in time, so there is no answer to this "
+                  "question. The model runs on this server's CPU and a question over a long "
+                  "document takes longer; please ask again, or ask about one part of it.")
+_SLOW_TEXT = ("This is taking longer than expected to answer. Please try again, "
+              "or narrow the question.")
+
+
+def _is_timeout(exc: BaseException) -> bool:
+    """asyncio's own deadline or the HTTP client's (httpx.TimeoutException has an empty str())."""
+    if isinstance(exc, asyncio.TimeoutError):
+        return True
+    try:
+        import httpx
+        return isinstance(exc, httpx.TimeoutException)
+    except ImportError:  # pragma: no cover
+        return False
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -333,71 +355,208 @@ MAX_LLM_RETRIES = 2
 INITIAL_RETRY_DELAY = 0.5
 
 
-async def call_llama(prompt: str) -> str:
-    """Call Llama model via Ollama (non-streaming) with bounded retries and prompt sanitization."""
+from dataclasses import dataclass as _dataclass
+
+
+@_dataclass
+class LLMGenerationMeta:
+    """Finish reason and token telemetry observed for a single LLM invocation."""
+    done_reason: Optional[str] = None
+    eval_count: int = 0
+    prompt_eval_count: int = 0
+    truncated: bool = False
+    error_kind: Optional[str] = None
+
+
+def _llm_with_options(num_predict: Optional[int] = None):
+    """Return the shared LLM instance without breaking Ollama's pinned options.
+
+    Calling ``ChatOllama.bind(options={'num_predict': ...})`` replaces the
+    entire Ollama ``options`` dict and drops ``num_gpu`` and ``num_ctx``, which
+    triggers Vulkan GPU allocation failures and runner reloads on host hardware.
+    Keep the pinned ``ChatOllama`` instance untouched so every call reuses the
+    same GPU/context allocation.
+    """
+    model = _llm()
+    if num_predict is None:
+        return model
+    try:
+        req = int(num_predict)
+    except (TypeError, ValueError):
+        return model
+    if req == int(settings.LLM_NUM_PREDICT):
+        return model
+    if hasattr(model, "num_gpu") or type(model).__name__ == "ChatOllama":
+        return model
+    if hasattr(model, "bind"):
+        try:
+            return model.bind(options={"num_predict": req})
+        except Exception:
+            return model
+    return model
+
+
+def _extract_response_meta(obj: Any, meta: LLMGenerationMeta,
+                           num_predict_cap: Optional[int] = None) -> None:
+    rm = getattr(obj, "response_metadata", None) or {}
+    gi = getattr(obj, "generation_info", None) or {}
+    um = getattr(obj, "usage_metadata", None) or {}
+    merged = {**gi, **rm}
+    if merged.get("done_reason"):
+        meta.done_reason = str(merged["done_reason"])
+    if merged.get("eval_count") is not None:
+        meta.eval_count = max(meta.eval_count, int(merged["eval_count"] or 0))
+    elif um.get("output_tokens"):
+        meta.eval_count = max(meta.eval_count, int(um["output_tokens"] or 0))
+    if merged.get("prompt_eval_count") is not None:
+        meta.prompt_eval_count = max(meta.prompt_eval_count, int(merged["prompt_eval_count"] or 0))
+    elif um.get("input_tokens"):
+        meta.prompt_eval_count = max(meta.prompt_eval_count, int(um["input_tokens"] or 0))
+    cap = num_predict_cap if num_predict_cap is not None else settings.LLM_NUM_PREDICT
+    if meta.done_reason == "length" or (cap and meta.eval_count >= int(cap)):
+        meta.truncated = True
+
+
+async def call_llama_with_meta(
+    prompt: str, *, num_predict: Optional[int] = None
+) -> Tuple[str, LLMGenerationMeta]:
+    """Call Llama model via Ollama (non-streaming) and capture finish/token metadata."""
     clean_prompt = sanitize_prompt_input(prompt)
+    meta = LLMGenerationMeta()
+    model = _llm_with_options(num_predict)
     for attempt in range(MAX_LLM_RETRIES + 1):
         try:
             logger.info(f"Calling Ollama LLM (attempt {attempt + 1}/{MAX_LLM_RETRIES + 1})...")
             async with llm_gate.llm_slot():
                 response = await asyncio.wait_for(
-                    _llm().ainvoke(clean_prompt), timeout=settings.LLM_TIMEOUT_SECONDS)
+                    model.ainvoke(clean_prompt), timeout=settings.LLM_TIMEOUT_SECONDS)
             response_text = response.content if hasattr(response, "content") else str(response)
             response_text = response_text.strip()
-            logger.info(f"LLM response generated ({len(response_text)} chars)")
-            _usage = getattr(response, "usage_metadata", None) or {}
-            if _usage:   # duration is recorded by llm_slot; this adds Ollama's token counts
+            _extract_response_meta(response, meta, num_predict)
+            if not meta.done_reason and response_text:
+                meta.done_reason = "stop"
+            if meta.truncated:
+                logger.warning(
+                    f"LLM output hit token limit (done_reason={meta.done_reason}, "
+                    f"eval_count={meta.eval_count}, chars={len(response_text)})"
+                )
+            logger.info(f"LLM response generated ({len(response_text)} chars, done_reason={meta.done_reason})")
+            if meta.prompt_eval_count or meta.eval_count:
                 from backend.services.observability import record_llm
-                record_llm(0.0, {"prompt_tokens": int(_usage.get("input_tokens") or 0),
-                                 "completion_tokens": int(_usage.get("output_tokens") or 0)})
-            return response_text
+                record_llm(0.0, {"prompt_tokens": meta.prompt_eval_count,
+                                 "completion_tokens": meta.eval_count})
+            return response_text, meta
         except llm_gate.LLMBusy:
-            return _BUSY_TEXT
-        except asyncio.TimeoutError:
-            logger.error(f"LLM call timed out after {settings.LLM_TIMEOUT_SECONDS}s (attempt {attempt + 1})")
-            if attempt < MAX_LLM_RETRIES:
-                await asyncio.sleep(INITIAL_RETRY_DELAY * (2 ** attempt))
-                continue
-            return ("This is taking longer than expected to answer. Please try again, "
-                    "or narrow the question.")
+            meta.done_reason = "busy"
+            meta.error_kind = "busy"
+            meta.truncated = True
+            return _BUSY_TEXT, meta
         except Exception as e:
-            logger.error(f"Error calling LLM (attempt {attempt + 1}): {e}")
+            if _is_timeout(e):
+                # Not retried: the same prompt on the same model takes as long again, so a retry
+                # only doubles the officer's wait before the same answer.
+                logger.error(f"LLM call timed out ({type(e).__name__}, prompt {len(clean_prompt)} "
+                             f"chars, attempt {attempt + 1})")
+                meta.done_reason = "timeout"
+                meta.error_kind = "timeout"
+                meta.truncated = True
+                return _SLOW_TEXT, meta
+            logger.error(f"Error calling LLM (attempt {attempt + 1}): {type(e).__name__}: {e!r}")
             err_str = str(e).lower()
             if attempt < MAX_LLM_RETRIES and any(term in err_str for term in ["connect", "timeout", "reset", "temporary", "busy"]):
                 await asyncio.sleep(INITIAL_RETRY_DELAY * (2 ** attempt))
                 continue
             break
 
-    return "I apologize, but I encountered an error processing your request. Please try again."
+    meta.done_reason = "error"
+    meta.error_kind = "error"
+    meta.truncated = True
+    return "I apologize, but I encountered an error processing your request. Please try again.", meta
 
 
-async def call_llama_stream(prompt: str):
-    """Call Llama model via Ollama with streaming and prompt sanitization."""
+async def call_llama(prompt: str) -> str:
+    """Call Llama model via Ollama (non-streaming) with bounded retries and prompt sanitization."""
+    text, _meta = await call_llama_with_meta(prompt)
+    return text
+
+
+async def stream_llama_with_meta(
+    prompt: str,
+    meta_out: Optional[LLMGenerationMeta] = None,
+    *,
+    num_predict: Optional[int] = None,
+):
+    """Stream tokens from Ollama while populating `meta_out` with finish reason & token counts."""
     clean_prompt = sanitize_prompt_input(prompt)
+    meta = meta_out if meta_out is not None else LLMGenerationMeta()
+    model = _llm_with_options(num_predict)
+    chunk_count = 0
+    total_content = ""
     try:
         logger.info("Calling Ollama LLM with streaming...")
-        chunk_count = 0
-        total_content = ""
         # The slot is held for the whole stream and released when the stream ends, stalls, or
         # the client goes away (cancellation); guarded_stream closes the connection either way.
         async with llm_gate.llm_slot():
-            async for chunk in llm_gate.guarded_stream(lambda: _llm().astream(clean_prompt)):
+            async for chunk in llm_gate.guarded_stream(lambda: model.astream(clean_prompt),
+                                                       prompt_chars=len(clean_prompt)):
                 chunk_count += 1
+                _extract_response_meta(chunk, meta, num_predict)
                 content = chunk.content if hasattr(chunk, "content") else str(chunk)
                 if content:
                     total_content += content
                     yield content
                 if chunk_count % 10 == 0:
                     logger.debug(f"Streamed {chunk_count} chunks, {len(total_content)} chars so far")
-        logger.info(f"LLM streaming complete: {chunk_count} chunks, {len(total_content)} total chars")
+        if not meta.done_reason and total_content:
+            meta.done_reason = "stop"
+        if meta.truncated:
+            logger.warning(
+                f"LLM stream hit token limit (done_reason={meta.done_reason}, "
+                f"eval_count={meta.eval_count}, chars={len(total_content)})"
+            )
+        if meta.prompt_eval_count or meta.eval_count:
+            from backend.services.observability import record_llm
+            record_llm(0.0, {"prompt_tokens": meta.prompt_eval_count,
+                             "completion_tokens": meta.eval_count})
+        logger.info(
+            f"LLM streaming complete: {chunk_count} chunks, {len(total_content)} total chars, "
+            f"done_reason={meta.done_reason}, eval_count={meta.eval_count}"
+        )
         if not total_content:
             logger.error("WARNING: LLM returned empty response!")
+            meta.done_reason = "empty"
+            meta.error_kind = "empty"
+            meta.truncated = True
             yield "I apologize, but I received an empty response. Please try again."
     except llm_gate.LLMBusy:
+        meta.done_reason = "busy"
+        meta.error_kind = "busy"
+        meta.truncated = True
         yield _BUSY_TEXT
     except llm_gate.LLMStalled as e:
-        logger.error(f"LLM stream stalled ({e}) after {len(total_content)} chars")
-        yield (" " if total_content else "") + _STALLED_TEXT
+        logger.error(f"LLM stream stalled ({e}) after {len(total_content)} chars; "
+                     f"prompt {len(clean_prompt)} chars")
+        meta.done_reason = "stalled"
+        meta.error_kind = "stalled"
+        meta.truncated = True
+        yield (" " + _STALLED_TEXT) if total_content else _NO_START_TEXT
     except Exception as e:
-        logger.error(f"Error in LLM stream: {e}", exc_info=True)
+        if _is_timeout(e):
+            logger.error(f"LLM stream timed out ({type(e).__name__}) after {len(total_content)} chars; "
+                         f"prompt {len(clean_prompt)} chars")
+            meta.done_reason = "timeout"
+            meta.error_kind = "timeout"
+            meta.truncated = True
+            yield (" " + _STALLED_TEXT) if total_content else _NO_START_TEXT
+            return
+        logger.error(f"Error in LLM stream: {type(e).__name__}: {e!r}", exc_info=True)
+        meta.done_reason = "error"
+        meta.error_kind = "error"
+        meta.truncated = True
         yield "I apologize, but I encountered an error processing your request. Please try again."
+
+
+async def call_llama_stream(prompt: str):
+    """Call Llama model via Ollama with streaming and prompt sanitization."""
+    async for chunk in stream_llama_with_meta(prompt):
+        yield chunk

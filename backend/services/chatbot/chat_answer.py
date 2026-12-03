@@ -612,7 +612,7 @@ async def build_answer(
                 # CAN Number
                 "can number": ("can_number", "CAN Number"),
                 "can_number": ("can_number", "CAN Number"),
-                "can": ("can_number", "CAN Number"),
+                # bare "can" is the modal verb ("Can you explain..."); "can number" above is the lookup
                 "can எண்": ("can_number", "CAN Number"),
                 # Patta Number
                 "patta number": ("patta_number", "Patta Number"),

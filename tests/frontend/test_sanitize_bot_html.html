@@ -53,6 +53,11 @@ d = render("<a href='#' onclick=\"handleApplicationClick('2026/0154/02/012766');
 check('legacy app-click handler kept', d.querySelector('a[onclick]'));
 d = render('Status: approved\nType: ISD\nStage: COMPLETED');
 check('plain-text card still rendered', d.querySelector('.data-table-card'));
+check('plain-text card wraps detail cells', !!d.querySelector('.data-table-card td.card-detail-wrap'));
+d = render('The evidence contains one file: sis_field_visit_memo.pdf.\nFile sis_field_visit_memo.pdf:\nPage 1: Synthetic SIS Field Visit Memo.\nPage 2: Checklist and follow-up.');
+check('document summary not coerced into record card', !d.querySelector('.data-table-card'));
+d = render('### Page 1\n- Visit date: 18 October 2026\n- Ward: 102');
+check('markdown-headed document bullets not coerced into record card', !d.querySelector('.data-table-card') && !!d.querySelector('h3') && d.querySelectorAll('li').length === 2);
 d = render('Line with <b>bold</b> & a <script>alert(1)<\/script> tag');
 check('mixed text sanitized', !d.querySelector('script'));
 

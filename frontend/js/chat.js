@@ -705,11 +705,12 @@ async function sendMessage() {
     // nothing below may write to the page, storage or state any more.
     const gen = conversationGen;
     const isStale = () => gen !== conversationGen;
-    // 90 second hard timeout — LLMs can be slow but shouldn't run forever
+    // 200 second hard timeout — must stay above backend LLM_STREAM_TOTAL_SECONDS (180s)
+    // so long whole-document streams do not get aborted mid-answer on CPU/iGPU hosts.
     const timeoutId = setTimeout(() => {
         controller.abort();
-        console.warn('sendMessage: stream timed out after 90s');
-    }, 90000);
+        console.warn('sendMessage: stream timed out after 200s');
+    }, 200000);
     
     // Hoisted so the catch block can finalize/save a partial response when the
     // user clicks Stop mid-stream, instead of discarding what already arrived.
@@ -764,6 +765,7 @@ async function sendMessage() {
         const decoder = new TextDecoder('utf-8');
         aiResponse = '';
         capturedTableData = null;  // capture table_data from SSE
+        let capturedCoverage = null;
 
         // Create an empty message div to stream into
         messageDiv = document.createElement('div');
@@ -843,6 +845,9 @@ async function sendMessage() {
                         if (parsed.done) {
                             streamComplete = true;
                         }
+                        if (parsed.coverage) {
+                            capturedCoverage = parsed.coverage;
+                        }
                         if (parsed.content) {
                             aiResponse += parsed.content;
                             contentDiv.innerHTML = formatBotMessage(aiResponse.trimStart());
@@ -866,6 +871,7 @@ async function sendMessage() {
                     else if (parsed.structured_data && !capturedTableData) capturedTableData = parsed.structured_data;
                     if (parsed.action === 'clear_chat') clearRequested = true;
                     if (parsed.done) streamComplete = true;
+                    if (parsed.coverage) capturedCoverage = parsed.coverage;
                     if (parsed.content) {
                         aiResponse += parsed.content;
                         contentDiv.innerHTML = formatBotMessage(aiResponse.trimStart());
@@ -890,6 +896,9 @@ async function sendMessage() {
         }
 
         contentDiv.removeAttribute('id');
+        if (capturedCoverage && messageDiv) {
+            messageDiv.dataset.coverageStatus = capturedCoverage.status || '';
+        }
 
         // The officer typed "clear". Carry it out: wipe the transcript, drop
         // the stored history, open a fresh session. Done here rather than
@@ -970,7 +979,13 @@ async function sendMessage() {
             }
             showToast('Response stopped', 'info');
         } else if (error.name === 'AbortError') {
-            console.error('Request timed out after 90 seconds');
+            console.error('Request timed out after 200 seconds');
+            if (messageDiv && messageDiv.parentNode && contentDiv && aiResponse) {
+                contentDiv.removeAttribute('id');
+                messageDiv.dataset.coverageStatus = 'partial_truncated';
+                contentDiv.innerHTML = formatBotMessage(aiResponse.trimStart()) +
+                    '<div style="color: orange; margin-top: 6px;">⚠️ Response timed out before completion. Please ask again.</div>';
+            }
             showToast('Response timed out. The AI may be busy — please try again.', 'warning');
         } else if (error.message.includes('Failed to fetch')) {
             console.error('Network error - cannot reach backend server');
@@ -1327,6 +1342,12 @@ function _formatBotMessageRaw(text) {
 function plainToCard(text) {
     const lines = text.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim());
     if (lines.length < 3) return null;
+    // Document Q&A / markdown-headed / page-structured replies belong in prose/lists,
+    // never coerced into a database FIELD | DETAILS ("N records") card.
+    if (lines.some(l => /^\s*#{1,6}\s+/.test(l))) return null;
+    if (/\b(?:the evidence (?:contains|lists|shows|states|consists|describes)|attached file|uploaded document)\b/i.test(lines[0])) return null;
+    if (lines.some(l => /^(?:[•\-–]\s*)?(?:File\s+\S+|Page\s+\d+\b|Chunk\s+\d+\b|E\d+\b)/i.test(l.trim()))) return null;
+    if (/\.(?:pdf|docx|txt|csv)\b|\b(?:page|chunk)\s+\d+\b/i.test(text) && !/\b\d{4}\/\d{3,4}\/\d{1,3}\/\d+\b/.test(text)) return null;
     const isBullet = l => /^\s*[•\-–]\s+/.test(l);
     const labelRe = /^(.{1,70}?)\s*:\s+(.+)$/;
     const appRe = /^(\d{4}\/\d{3,4}\/\d{1,3}\/\d+)\b\s*(.*)$/;
@@ -1356,8 +1377,8 @@ function plainToCard(text) {
     const body = rows.map(r => r[0] === 'section'
         ? `<tr><td colspan="2"><strong>${escapeHtml(r[1])}</strong></td></tr>`
         : r[0] === 'note'
-            ? `<tr><td colspan="2">${escapeHtml(r[1])}</td></tr>`
-            : `<tr><td>${escapeHtml(r[1])}</td><td>${escapeHtml(r[2])}</td></tr>`).join('');
+            ? `<tr><td colspan="2" class="card-detail-wrap">${escapeHtml(r[1])}</td></tr>`
+            : `<tr><td>${escapeHtml(r[1])}</td><td class="card-detail-wrap">${escapeHtml(r[2])}</td></tr>`).join('');
     const count = n ? `<span class="data-table-count">${n} records</span>` : '';
     return `<div class="data-table-card"><div class="data-table-header"><div class="data-table-title-section">` +
         `<span class="data-table-icon">📋</span><h3 class="data-table-title">${escapeHtml(title || '')}</h3>${count}</div>` +

@@ -34,7 +34,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from sqlalchemy import delete, select, text as sql_text
 from sqlalchemy.exc import IntegrityError
@@ -630,6 +630,35 @@ _STOPWORDS = {
     "txt", "docx",
 }
 
+# The frame of a question about a person or a list, not its subject. "What projects has she
+# worked on?" carried four content words (projects, has, she, worked) against a resume that
+# says "PROJECTS": one of four is under the 0.4 floor, and the officer was told the document
+# did not mention projects. These words say who/how, never what, so they are not evidence.
+_FRAME_WORDS = {
+    "she", "he", "her", "hers", "his", "him", "they", "them", "their", "theirs", "our",
+    "has", "have", "had", "am", "will", "shall", "may", "might", "must", "also", "more",
+    "one", "ones", "list", "listed", "mention", "mentioned", "mentions", "describe",
+    "explain", "summarize", "summarise", "summary", "involved", "involving", "used",
+}
+
+_ENGLISH_WORD_RE = re.compile(r"^[a-z]+$")
+
+
+def _word_forms(token: str) -> Set[str]:
+    """The token and its stem: "projects"/"project", "worked"/"work", "technologies"/"technolog".
+
+    `_present` matches an alternative as a word PREFIX, so a stem reaches every inflection of
+    the word in the document ("technolog" finds "technology" and "technologies"). Only English
+    words, and never a stem under four letters ("used" -> "us" would match "user", "usual").
+    """
+    forms = {token}
+    if not _ENGLISH_WORD_RE.match(token):
+        return forms
+    for suffix in ("ies", "es", "s", "ed", "ing"):
+        if token.endswith(suffix) and len(token) - len(suffix) >= 4:
+            forms.add(token[:-len(suffix)])
+    return forms
+
 
 # Tamil interrogatives and auxiliaries. An officer asking "எப்போது ஒப்புதல்
 # அளிக்கப்பட்டது?" is asking one thing — "approved" — and the other two words
@@ -706,7 +735,7 @@ def _tokens(text: str) -> List[str]:
 
 
 def _is_noise(token: str) -> bool:
-    if token in _STOPWORDS or token in _TA_STOPWORDS or len(token) < 2:
+    if token in _STOPWORDS or token in _FRAME_WORDS or token in _TA_STOPWORDS or len(token) < 2:
         return True
     if _TAMIL_RE.search(token) and token.endswith(_TA_SUFFIX_STOP):
         return True
@@ -721,7 +750,7 @@ def _term_groups(question: str) -> List[Tuple[str, ...]]:
         if _is_noise(t) or t in seen:
             continue
         seen.add(t)
-        alts = {t}
+        alts = _word_forms(t)
         for key, values in _ALIASES.items():
             if key in t or t.startswith(key):
                 alts.update(values)
@@ -816,18 +845,42 @@ def lexical_score(question: str, content: str) -> float:
     return score
 
 
+_QUERY_EMBED_CACHE: Dict[Tuple[str, str], List[float]] = {}
+_QUERY_EMBED_CACHE_MAX = 32
+
+
 async def _vector_distances(db: AsyncSession, question: str,
                             document_ids: Sequence[uuid.UUID]
                             ) -> Dict[Tuple[str, int], float]:
     """Cosine distance per chunk from pgvector, or {} when embeddings are unusable."""
-    if not settings.UPLOAD_EMBEDDINGS_ENABLED or not document_ids:
+    if not settings.UPLOAD_EMBEDDINGS_ENABLED or not document_ids or not (question or "").strip():
         return {}
+    id_strs = [str(d) for d in document_ids]
     try:
-        from backend.services.embeddings import generate_embedding
-        vec = await asyncio.to_thread(generate_embedding, question)
+        has_vecs = (await db.execute(sql_text("""
+            SELECT 1 FROM attachment_chunks
+            WHERE document_id = ANY(CAST(:ids AS uuid[]))
+              AND embedding IS NOT NULL
+            LIMIT 1
+        """), {"ids": id_strs})).first()
+        if not has_vecs:
+            return {}
     except Exception as e:
-        logger.info(f"attachment vector search skipped (no embedding): {e}")
+        logger.warning(f"attachment vector precheck failed, lexical only: {e}")
         return {}
+
+    cache_key = (question.strip(), settings.EMBEDDING_MODEL)
+    vec = _QUERY_EMBED_CACHE.get(cache_key)
+    if vec is None:
+        try:
+            from backend.services.embeddings import generate_embedding
+            vec = await asyncio.to_thread(generate_embedding, question)
+            if len(_QUERY_EMBED_CACHE) >= _QUERY_EMBED_CACHE_MAX:
+                _QUERY_EMBED_CACHE.pop(next(iter(_QUERY_EMBED_CACHE)))
+            _QUERY_EMBED_CACHE[cache_key] = vec
+        except Exception as e:
+            logger.info(f"attachment vector search skipped (no embedding): {e}")
+            return {}
     try:
         rows = (await db.execute(sql_text("""
             SELECT document_id, chunk_index,
@@ -836,11 +889,48 @@ async def _vector_distances(db: AsyncSession, question: str,
             WHERE document_id = ANY(CAST(:ids AS uuid[]))
               AND embedding IS NOT NULL
         """), {"vec": "[" + ",".join(f"{v:.6f}" for v in vec) + "]",
-               "ids": [str(d) for d in document_ids]})).all()
+               "ids": id_strs})).all()
     except Exception as e:
         logger.warning(f"attachment vector search failed, lexical only: {e}")
         return {}
     return {(str(r[0]), int(r[1])): float(r[2]) for r in rows}
+
+
+async def document_chunks(
+    db: AsyncSession,
+    officer_id: Any,
+    session_id: Any,
+    document_ids: Sequence[Any],
+    limit: Optional[int] = None,
+) -> List[Evidence]:
+    """Ordered chunks for active attachment(s), scoped identically to `retrieve_evidence`."""
+    oid, sid = _as_uuid(officer_id), _as_uuid(session_id)
+    dids = [d for d in (_as_uuid(x) for x in document_ids) if d is not None]
+    if oid is None or sid is None or not dids:
+        return []
+    out: List[Evidence] = []
+    for did in dids:
+        stmt = (
+            select(AttachmentChunk, ChatAttachment.filename)
+            .join(ChatAttachment, ChatAttachment.id == AttachmentChunk.document_id)
+            .where(AttachmentChunk.document_id == did,
+                   AttachmentChunk.officer_id == oid,
+                   AttachmentChunk.session_id == sid,
+                   ChatAttachment.officer_id == oid,
+                   ChatAttachment.session_id == sid,
+                   ChatAttachment.is_active.is_(True))
+            .order_by(AttachmentChunk.chunk_index)
+        )
+        if limit is not None:
+            stmt = stmt.limit(max(1, limit))
+        rows = (await db.execute(stmt)).all()
+        for chunk, filename in rows:
+            out.append(Evidence(
+                document_id=str(chunk.document_id), filename=filename,
+                chunk_index=chunk.chunk_index, content=chunk.content,
+                citation=chunk.citation or filename,
+                location=dict(chunk.location or {}), score=0.0))
+    return out
 
 
 async def leading_chunks(
@@ -858,29 +948,9 @@ async def leading_chunks(
     chunks with real citations — the same evidence, selected by position instead
     of by score — so nothing about the grounding rules changes.
     """
-    oid, sid = _as_uuid(officer_id), _as_uuid(session_id)
-    dids = [d for d in (_as_uuid(x) for x in document_ids) if d is not None]
-    if oid is None or sid is None or not dids:
-        return []
-    out: List[Evidence] = []
-    for did in dids:
-        rows = (await db.execute(
-            select(AttachmentChunk, ChatAttachment.filename)
-            .join(ChatAttachment, ChatAttachment.id == AttachmentChunk.document_id)
-            .where(AttachmentChunk.document_id == did,
-                   AttachmentChunk.officer_id == oid,
-                   AttachmentChunk.session_id == sid,
-                   ChatAttachment.is_active.is_(True))
-            .order_by(AttachmentChunk.chunk_index)
-            .limit(max(1, per_document))
-        )).all()
-        for chunk, filename in rows:
-            out.append(Evidence(
-                document_id=str(chunk.document_id), filename=filename,
-                chunk_index=chunk.chunk_index, content=chunk.content,
-                citation=chunk.citation or filename,
-                location=dict(chunk.location or {}), score=0.0))
-    return out
+    return await document_chunks(
+        db, officer_id, session_id, document_ids, limit=max(1, per_document)
+    )
 
 
 async def chunks_covering_location(
@@ -1081,13 +1151,165 @@ async def document_outline(db, officer_id, session_id, document_ids, max_heading
         heads, seen = [], set()
         for (content,) in rows:
             for line in (content or "").splitlines():
-                for rx in _HEADING_RES:
-                    m = rx.match(line)
-                    if m:
-                        h = re.sub(r"\s+", " ", m.group(1)).strip(" =#:-")
-                        if h and h.lower() not in seen:
-                            seen.add(h.lower())
-                            heads.append(h)
-                        break
+                head = _heading(line)
+                if head is None:
+                    continue
+                kind, h = head
+                if kind == 4 and not _is_title_like(h):
+                    continue
+                if h.lower() not in seen:
+                    seen.add(h.lower())
+                    heads.append(h)
         out[str(did)] = heads[:max_headings]
+    return out
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Section retrieval: "list the projects" reads the whole Projects section
+# ─────────────────────────────────────────────────────────────────────────────
+# Chunks are cut by size, not by meaning. A resume's PROJECTS heading sat in one chunk and
+# three of its five projects in the next, which carried no word of the question at all, so
+# "list all the projects" was answered from two. When the question names a heading of the
+# document, the text under that heading -- across chunk and page boundaries, up to the next
+# heading of the same kind -- is the evidence. Nothing here is specific to resumes or projects:
+# "education", "terms and conditions" or "boundary details" read their own sections the same way.
+
+SECTION_MAX_CHARS = 3000        # one section's evidence; a longer section is cut, and the cut is marked
+_SECTION_TITLE_MAX_WORDS = 6
+
+
+def _heading(line: str) -> Optional[Tuple[int, str]]:
+    """(kind, text) when the line is a heading; kind is the index into `_HEADING_RES`."""
+    for kind, rx in enumerate(_HEADING_RES):
+        m = rx.match(line)
+        if m:
+            text = re.sub(r"\s+", " ", m.group(1)).strip(" =#:-")
+            return (kind, text) if text else None
+    return None
+
+
+def _is_title_like(text: str) -> bool:
+    """A section title ("Work Experience"), not a sentence that happens to start with a capital.
+
+    The loosest heading pattern (`_HEADING_RES[4]`) also matches "Senior Engineer, Acme, Chennai
+    (2022 - present)"; a title is short and carries no digits, commas or brackets."""
+    return (len(text.split()) <= 4 and not re.search(r"[\d,()]", text))
+
+
+def strip_overlap_prefix(prev_text: str, text: str) -> str:
+    """Remove any repeated leading chunk-overlap prefix carried over from `prev_text`."""
+    cur = text or ""
+    if not prev_text or not cur:
+        return cur
+    limit = min(len(prev_text), len(cur), settings.UPLOAD_CHUNK_OVERLAP + 50)
+    for k in range(limit, 19, -1):
+        if prev_text.endswith(cur[:k]):
+            return cur[k:]
+    return cur
+
+
+def _document_lines(chunks: Sequence[Tuple[int, str, str]]) -> List[Tuple[str, int, str]]:
+    """[(line, chunk_index, citation)] in document order, without the chunk overlap repeated.
+
+    `build_chunks` repeats up to UPLOAD_CHUNK_OVERLAP characters at the start of the next
+    piece of a long segment; read back naively, a section would list those lines twice."""
+    out: List[Tuple[str, int, str]] = []
+    prev = ""
+    for idx, content, citation in chunks:
+        text = strip_overlap_prefix(prev, content or "")
+        for line in text.splitlines():
+            if line.strip():
+                out.append((line, idx, citation))
+        prev = content or ""
+    return out
+
+
+def find_sections(question: str, chunks: Sequence[Tuple[int, str, str]],
+                  max_sections: int = 2) -> List[Dict[str, Any]]:
+    """The sections of one document whose heading carries a content word of the question.
+
+    `chunks` is [(chunk_index, content, citation)] in order. Returns
+    [{"heading", "text", "chunks", "citations", "cut"}]: the heading line and every line under
+    it up to the next heading of the same kind (a numbered entry ends at the next numbered
+    entry, an ALL-CAPS title at the next ALL-CAPS title), at most SECTION_MAX_CHARS."""
+    groups = _term_groups(question)
+    if not groups:
+        return []
+    lines = _document_lines(chunks)
+    found: List[Dict[str, Any]] = []
+    for i, (line, idx, cite) in enumerate(lines):
+        head = _heading(line)
+        if head is None:
+            continue
+        kind, title = head
+        if len(title.split()) > _SECTION_TITLE_MAX_WORDS:
+            continue
+        if kind == 4 and not _is_title_like(title):
+            continue
+        tokenised = " ".join(_tokens(title))
+        hits = [gi for gi, g in enumerate(groups)
+                if any(_present(a, tokenised, title.lower()) for a in g)]
+        if not hits:
+            continue
+        body = [line]
+        used = [idx]
+        cites = [cite]
+        size, cut = len(line), False
+        for nxt, nidx, ncite in lines[i + 1:]:
+            nhead = _heading(nxt)
+            if nhead is not None and nhead[0] == kind and (
+                    nhead[0] != 4 or _is_title_like(nhead[1])):
+                break
+            if size + len(nxt) + 1 > SECTION_MAX_CHARS:
+                cut = True
+                break
+            body.append(nxt)
+            size += len(nxt) + 1
+            if nidx not in used:
+                used.append(nidx)
+            if ncite not in cites:
+                cites.append(ncite)
+        if len(body) < 2:          # a heading with nothing under it is not evidence
+            continue
+        found.append({"heading": title, "text": "\n".join(body), "chunks": used,
+                      "citations": cites, "cut": cut, "rank": hits[0]})
+    # The section named by the question's first content word leads: "what projects has she
+    # worked on" is about PROJECTS first and WORK EXPERIENCE second, whatever the page order.
+    found.sort(key=lambda s: s["rank"])
+    return found[:max_sections]
+
+
+async def section_evidence(db: AsyncSession, officer_id: Any, session_id: Any,
+                           document_ids: Sequence[Any], question: str,
+                           max_sections: int = 2) -> List[Evidence]:
+    """Evidence for the sections the question names, scoped like `retrieve_evidence`
+    (officer, session, active document). The citation lists every chunk the section spans."""
+    oid, sid = _as_uuid(officer_id), _as_uuid(session_id)
+    dids = [d for d in (_as_uuid(x) for x in document_ids) if d is not None]
+    if oid is None or sid is None or not dids:
+        return []
+    out: List[Evidence] = []
+    for did in dids:
+        rows = (await db.execute(
+            select(AttachmentChunk, ChatAttachment.filename)
+            .join(ChatAttachment, ChatAttachment.id == AttachmentChunk.document_id)
+            .where(AttachmentChunk.document_id == did,
+                   AttachmentChunk.officer_id == oid,
+                   AttachmentChunk.session_id == sid,
+                   ChatAttachment.officer_id == oid,
+                   ChatAttachment.session_id == sid,
+                   ChatAttachment.is_active.is_(True))
+            .order_by(AttachmentChunk.chunk_index))).all()
+        if not rows:
+            continue
+        filename = rows[0][1]
+        q = strip_filenames(question, [filename])
+        chunks = [(c.chunk_index, c.content, c.citation or filename) for c, _fn in rows]
+        for sec in find_sections(q, chunks, max_sections=max_sections):
+            out.append(Evidence(
+                document_id=str(did), filename=filename, chunk_index=sec["chunks"][0],
+                content=sec["text"] + ("\n[section continues; cut here]" if sec["cut"] else ""),
+                citation="; ".join(sec["citations"]),
+                location={"kind": "section", "heading": sec["heading"], "chunks": sec["chunks"]},
+                score=1.0, lexical=1.0))
     return out

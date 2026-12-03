@@ -62,6 +62,10 @@ def normalise(message: str) -> str:
 
 
 _ATTACHMENT_DIGIT_RE = re.compile(r"\battachment\s*(?:number|no\.?|#)?\s*(\d{1,2})\b")
+_CHAT_UPLOAD_REF_RE = re.compile(
+    r"\b(?:attached|attatched|atached)\s+(?:file|files|document|doc|csv|pdf|sheet|spreadsheet|report|memo|letter)\b"
+    r"|\.(?:csv|pdf|docx?|txt|xlsx?)\b", re.IGNORECASE)
+_APP_NO_RE = re.compile(r"\d{4}/\d{3,4}/\d{1,3}/\d+")
 
 
 def _parse_ordinal(ws: set, message: str = "") -> Optional[int]:
@@ -103,6 +107,11 @@ def parse(message: str) -> Optional[Dict[str, Any]]:
         return None
     if ws & {"upload", "uploaded", "uploading", "pdf", "docx", "csv"} and "sd" not in ws:
         return None  # a chat-uploaded file, not an SD attachment
+    # `_EXACT` folds "attached" into "attachment", so "the attached file" / "in x.csv" reads as an SD
+    # attachment question once an application number sits in recent context. An explicit number in the
+    # message keeps it an SD question.
+    if "sd" not in ws and _CHAT_UPLOAD_REF_RE.search(message or "") and not _APP_NO_RE.search(message or ""):
+        return None
     if "sd" not in ws and not ws & {"application", "applcation"} and not re.search(r"\d{4}/\d{3,4}/\d{1,3}/\d+", message or ""):
         return None
     mode = None

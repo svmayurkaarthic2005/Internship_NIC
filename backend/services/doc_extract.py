@@ -31,9 +31,9 @@ try:
     MAX_CSV_ROWS = _settings.UPLOAD_MAX_CSV_ROWS
     MAX_CSV_COLUMNS = _settings.UPLOAD_MAX_CSV_COLUMNS
 except Exception:  # keep the module importable outside the app
-    MAX_DOC_PAGES = 15
+    MAX_DOC_PAGES = 100
     EST_CHARS_PER_PAGE = 1800
-    MAX_CHARS = 20_000
+    MAX_CHARS = 250_000
     MAX_CSV_ROWS = 20_000
     MAX_CSV_COLUMNS = 200
 

@@ -181,7 +181,8 @@ _OP_WORDS: List[Tuple[str, Tuple[str, ...]]] = [
     (OP_COUNT, ("how many", "count", "number of", "எத்தனை", "எண்ணிக்கை")),
     (OP_FILTER, ("which rows", "which ones", "list", "show me", "show the",
                  "find", "filter", "compare", "comparison", "difference",
-                 "versus", "vs", "differ", "consistent", "agree", "எந்த", "ஒப்பிடு")),
+                 "versus", "vs", "differ", "consistent", "agree", "எந்த", "ஒப்பிடு",
+                 "display", "kaattu", "kaatu", "kaatunga", "காட்டு", "காட்டுங்கள்", "காண்பி")),
 ]
 
 # The symbolic comparators (">=", "!=", ...) are matched against the RAW
@@ -326,6 +327,8 @@ def parse_csv_question(question: str, headers: Sequence[str],
     if not question or not headers:
         return None
     q = " " + question.lower().strip() + " "
+    # "total rows" / "file rows" / "rows count" is the row count, not a sum over a column
+    q = re.sub(r"\b(?:total|all|file|sheet)\s+rows?\b|\brows?\s+(?:count|total)\b|\bno\.?\s+of\s+rows\b", "how many rows", q)
 
     op: Optional[str] = None
     for name, words in _OP_WORDS:
@@ -405,6 +408,15 @@ def parse_csv_question(question: str, headers: Sequence[str],
     cond_columns = {c.column for c in conds}
     if column in cond_columns:
         column = resolve_column(question, [h for h in headers if h not in cond_columns])
+    # "rows where Status is Approved": the word "status" also sits inside the header
+    # "Visit Status", which must not be taken for a column the officer asked to see.
+    if column and column not in cond_columns and column.lower() not in question.lower() and any(
+            c.column.lower() in column.lower() for c in conds):
+        column = None
+
+    if op is None and conds and not column and re.search(
+        r"\b(?:show|list|display|give|get|find)\b[^?]*\b(?:rows?|records?|entries|applications?)\b", q):
+        return CsvOperation(op=OP_FILTER, column=None, conditions=conds)
 
     if op is None:
         # "what is the fee where ward is 103" names no operation word, but it
@@ -535,10 +547,19 @@ def _sibling_subdivision_column(survey_column: str, headers: Sequence[str]) -> O
 
 
 def execute(operation: CsvOperation, headers: Sequence[str],
-            rows: Sequence[Dict[str, str]]) -> CsvResult:
-    """Run the operation over the stored rows. Rows are 1-based by position."""
+            rows: Sequence[Dict[str, str]],
+            restrict_rows: Optional[Sequence[int]] = None) -> CsvResult:
+    """Run the operation over the stored rows. Rows are 1-based by position.
+
+    `restrict_rows` keeps only those row numbers in play ("their total fee" after "how many are
+    Approved"), with the original numbering so citations still point at the file's own rows."""
     numbered = [(i + 1, r) for i, r in enumerate(rows)]
-    matched = [(n, r) for n, r in numbered
+    if restrict_rows:
+        keep = set(restrict_rows)
+        numbered_scope = [(n, r) for n, r in numbered if n in keep]
+    else:
+        numbered_scope = numbered
+    matched = [(n, r) for n, r in numbered_scope
                if all(_matches(r, c) for c in operation.conditions)]
     cond_text = [c.describe() for c in operation.conditions]
     res = CsvResult(op=operation.op, ok=True, total_rows=len(rows),

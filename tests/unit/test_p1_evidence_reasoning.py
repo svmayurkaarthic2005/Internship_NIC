@@ -147,6 +147,36 @@ async def test_scenario_d_old_owner_and_igrs_owner_distinct_sources(db_session, 
             assert forbidden not in row
 
 
+SCEN_E_APP = "2026/0154/02/012547"   # ISD with chitta old-owner rows
+SCEN_F_APP = "2026/0154/02/012979"   # ISD with no chitta old-owner row
+
+
+@pytest.mark.asyncio
+async def test_isd_old_owner_rows_are_read_not_crashed_on(db_session, test_officer):
+    """oldowner_qa.load() returns (old-owner rows, sub-division rows). gather_evidence used the
+    pair as the rows, so every ISD file with an old owner raised ValueError (P3.5 report,
+    ConfusingQuestions T3) and an ISD file without one read as 'present', row_count 2."""
+    from backend.services.chatbot import oldowner_qa
+    expected = (await oldowner_qa.load(db_session, SCEN_E_APP))[0]
+    assert expected, "fixture drifted: SCEN_E_APP should carry chitta old-owner rows"
+    ev = await reasoning_qa.gather_evidence(db_session, test_officer, SCEN_E_APP)
+    old = next(s for s in ev["sources"] if s["table"] == "chitta_temp_old_owner")
+    assert old["status"] == "present" and old["row_count"] == len(expected)
+    assert all(isinstance(r, dict) and r for r in old["rows"])
+    for row in old["rows"]:
+        for forbidden in ("mobile_number", "address", "epic_no", "ration_card_no", "pincode", "aadhar_no"):
+            assert forbidden not in row
+
+
+@pytest.mark.asyncio
+async def test_isd_without_old_owner_row_reads_as_missing(db_session, test_officer):
+    from backend.services.chatbot import oldowner_qa
+    assert not (await oldowner_qa.load(db_session, SCEN_F_APP))[0], "fixture drifted"
+    ev = await reasoning_qa.gather_evidence(db_session, test_officer, SCEN_F_APP)
+    old = next(s for s in ev["sources"] if s["table"] == "chitta_temp_old_owner")
+    assert old["status"] == "no_matching_row" and old["row_count"] == 0 and old["rows"] == []
+
+
 @pytest.mark.asyncio
 async def test_missing_row_distinguished_from_blank_field(db_session, test_officer):
     """A service code with no correction/modification row (0153/0154) must read

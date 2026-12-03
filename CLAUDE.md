@@ -90,7 +90,7 @@ nic_internship/
 │   │   │   ├── orchestrator.py      # process_chat() / process_chat_stream() -- entry points
 │   │   │   ├── chat_*.py            # routing, follow-ups, corrections, small talk, application queries ...
 │   │   │   ├── *_qa.py              # record modules (appinfo, cmflow, howto, unheld, tslr, natham ...)
-│   │   │   ├── agent.py / agent_tools.py / agent_plan.py  # LLM tool-calling fallback
+│   │   │   ├── agent.py / agent_tools.py  # LLM tool-calling fallback
 │   │   │   ├── attachment_qa.py     # Which file, which entity, evidence or refusal
 │   │   │   └── semantic_intent.py   # Embedding-similarity greeting / thanks / small-talk detection
 │   │   ├── rag.py / rag_llm.py / rag_language.py  # Intent detection, LLM calls, language detection
@@ -1499,6 +1499,23 @@ The same bytes uploaded again in the same chat reuse the existing document (sess
 `content_hash`) and renew its window. Because the store is PostgreSQL, a restart
 loses nothing that has not expired — the exact failure the in-memory store had.
 
+**Broad questions, sections and follow-ups (2026-11-28).** `test_reports/DOCUMENT_QA_REMEDIATION_REPORT.md`,
+`tests/unit/test_document_qa_retrieval.py`.
+- Question-frame words (*she, has, list, mentioned, describe, used*) are not content words.
+  English words also match their stem (`_FRAME_WORDS`, `_word_forms` in `attachment_store.py`).
+  "What projects has she worked on?" used to score 0.25 and was refused.
+- A question word that matches a document heading brings in that whole section
+  (`find_sections` / `section_evidence`), across chunk and page breaks, ≤ 3,000 chars. Chunks
+  are cut by size, so a list under one heading was otherwise half invisible.
+- Evidence for one turn is ≤ 4,000 chars (`attachment_qa.EVIDENCE_MAX_CHARS`). On the CPU-only
+  host Ollama reads a prompt at ~22 tokens/s.
+- "Summarize <subject>" is answered from that subject. Only a whole-document summary gets the
+  heading list.
+- A follow-up that refers back ("the second one", "she") also searches the previous document
+  question, which is read from this session's stored `structured_data`.
+- The stream's first-token deadline grows with the prompt (`llm_gate.first_token_deadline`,
+  `LLM_PROMPT_TOKENS_PER_SECOND`). HTTP timeouts count as timeouts and are not retried.
+
 **Document extraction & OCR support:**
 - **Searchable PDFs, Word (.docx), CSV, Plain Text (.txt):** Text and tabular structures are extracted directly using native parsers (`pypdf`, `python-docx`, `csv.DictReader`).
 - **Scanned / image-only PDF pages (OCR fallback):** When a PDF page contains fewer than `OCR_MIN_CHARS_PER_PAGE` (20) selectable characters, it falls back to page-level OCR via Tesseract (`backend.services.doc_extract._ocr_pdf_pages`, reusing `backend.ingest._ocr_page` with English + Tamil language models `eng+tam`). Pages successfully OCR'd are recorded in `doc.ocr_pages`; pages where OCR yields no text are recorded in `doc.failed_ocr_pages`.
@@ -2195,10 +2212,10 @@ python -m pytest tests/unit -q -k pair               # by keyword
 | client-history isolation, focus, workflow history (P3.3) | `tests/unit/test_canonical_entity_resolution.py`, `tests/unit/test_focused_application_handlers.py`, `tests/unit/test_application_workflow_history.py` |
 | historical pair references (P3.4) | `tests/unit/test_historical_pair_references.py` |
 | semantic routing (P2) | `tests/unit/test_semantic_intent.py`, `tests/unit/test_semantic_routing_edge_cases.py` |
-| routing fixes, intent parsing, language | `tests/unit/test_p0_routing_fixes.py`, `tests/unit/test_intent_parsing.py`, `tests/unit/test_language_detection.py`, `tests/unit/test_query_understanding.py` |
+| routing fixes, intent parsing, language | `tests/unit/test_p0_routing_fixes.py`, `tests/unit/test_intent_parsing.py`, `tests/unit/test_language_detection.py` |
 | follow-up context | `tests/unit/test_followup_context.py`, `tests/unit/test_p1_context_and_reasoning.py`, `tests/unit/test_p1_evidence_reasoning.py` |
 | read-only guard, security, jurisdiction | `tests/unit/test_readonly_guard.py`, `tests/unit/test_security_hardening.py`, `tests/unit/test_jurisdiction_scoping.py`, `tests/unit/test_tool_scoping.py` |
-| agent layer | `tests/unit/test_agent_plan.py`, `tests/unit/test_agent_tools_registry.py`, `tests/unit/test_agent_tools_security.py` |
+| agent layer | `tests/unit/test_agent_tools_registry.py`, `tests/unit/test_agent_tools_security.py` |
 | retrieval / answers / FMB policy | `tests/unit/test_hybrid_rag.py`, `tests/unit/test_response_generator.py`, `tests/unit/test_fmb_policy.py` |
 
 Frontend: `tests/frontend/test_sanitize_bot_html.html` is a self-checking page for the bot-message

@@ -166,6 +166,14 @@
   vertical-align: top;
 }
 
+.data-table-card .data-table tbody td.card-detail-wrap {
+  white-space: normal;
+  max-width: none;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: top;
+}
+
 /* --- STATUS BADGES --- */
 .status-badge {
   display: inline-flex;

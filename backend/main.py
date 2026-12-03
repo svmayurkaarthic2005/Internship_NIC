@@ -118,6 +118,25 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"   ⚠️  Semantic intent warm-up warning: {e}")
 
+    # Pre-warm the primary LLM in the background on real server startup so the
+    # first interactive question does not absorb a cold model load + 2.8k-token
+    # Modelfile system-prompt prefill inside its 60s first-token budget.
+    _llm_warmup_task = None
+    if "pytest" not in sys.modules:
+        async def _warmup_primary_llm():
+            try:
+                from backend.services import rag_llm
+                await rag_llm._llm().ainvoke("OK")
+                print(f"   ✅ LLM model warmed ({settings.LLM_MODEL})")
+            except Exception as exc:
+                print(f"   ⚠️  LLM warm-up warning: {exc}")
+
+        try:
+            import asyncio as _asyncio_warm
+            _llm_warmup_task = _asyncio_warm.create_task(_warmup_primary_llm())
+        except Exception as e:
+            print(f"   ⚠️  LLM warm-up scheduling warning: {e}")
+
     print("   ✅ API Server Ready")
     print("=" * 60)
     
@@ -126,6 +145,8 @@ async def lifespan(app: FastAPI):
     # Shutdown
     print("\n" + "=" * 60)
     print("🛑 Shutting down SIS Chatbot Portal API...")
+    if _llm_warmup_task:
+        _llm_warmup_task.cancel()
     if _overdue_task:
         _overdue_task.cancel()
     if _sweep_task:

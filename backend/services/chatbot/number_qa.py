@@ -149,6 +149,12 @@ def answer(message: str, rows_all: List[dict], rows_view: Optional[List[dict]], 
         if kind == "code":
             kind = "service code"
         kind = kind.replace(" ", "_")                            # "service code" -> "service_code"
+        _flt = [(k, v) for k, v in terms if k != kind]           # "how many PENDING applications in each ward"
+        if _flt:
+            rows = [r for r in rows if _match(r, _flt)]
+            total = len(rows)
+            if not rows:
+                return None
         if kind in ("month", "year"):
             cnt: Counter = Counter()
             for r in rows:
@@ -175,7 +181,10 @@ def answer(message: str, rows_all: List[dict], rows_view: Optional[List[dict]], 
                 "channel": "வழிவாரியாக" if ta else "by channel", "ward": "வார்டுவாரியாக" if ta else "by ward",
                 "month": "மாதவாரியாக" if ta else "by month", "year": "ஆண்டுவாரியாக" if ta else "by year",
                 "service_code": "சேவை குறியீடுவாரியாக" if ta else "by service code"}[kind]
-        return (f"விண்ணப்பங்கள் {head} — {body} (மொத்தம் {total})." if ta
+        _what = (" / " if ta else " or ").join(_name(k, v, ta) for k, v in _flt)
+        return (f"{_what} விண்ணப்பங்கள் {head} — {body} (மொத்தம் {total})." if ta and _flt else
+                f"விண்ணப்பங்கள் {head} — {body} (மொத்தம் {total})." if ta else
+                f"{_what[0].upper() + _what[1:]} applications {head} — {body} (total {total})." if _flt
                 else f"Applications {head} — {body} (total {total}).")
 
     twice = len(re.findall(r"how\s+many|evlo|எத்தனை", text, re.IGNORECASE)) >= 2      # "how many NISD and how many ISD"

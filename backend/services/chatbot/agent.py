@@ -425,41 +425,6 @@ class AgentResult:
         return self.evidence.grounded
 
 
-async def run_agent_with_plan(
-    message: str,
-    officer: OfficerContext,
-    db: AsyncSession,
-    query_plan: Optional[Any] = None,
-    chat_history: Optional[list] = None,
-    language: str = "en",
-) -> AgentResult:
-    """Execute a structured plan using typed execution planning and DAG scheduling."""
-    from .agent_plan import (
-        create_execution_plan,
-        execute_execution_plan,
-        plan_to_evidence,
-        synthesize_plan_answer
-    )
-    from .query_understanding import understand_query
-
-    if query_plan is None:
-        query_plan = await understand_query(message, chat_history=chat_history)
-
-    ctx = await ToolContext.create(db, officer)
-    plan = create_execution_plan(query_plan, message)
-
-    if not plan.is_valid:
-        raise AgentUnavailable(f"Plan validation failed: {plan.validation_errors}")
-
-    executed_plan = await asyncio.wait_for(
-        execute_execution_plan(plan, ctx, timeout_seconds=settings.AGENT_TIMEOUT_SECONDS),
-        timeout=settings.AGENT_TIMEOUT_SECONDS
-    )
-    evidence = plan_to_evidence(executed_plan)
-    answer = await synthesize_plan_answer(executed_plan, message, language, officer, chat_history)
-    return AgentResult(answer=answer, evidence=evidence)
-
-
 async def run_agent(
     message: str,
     officer: OfficerContext,

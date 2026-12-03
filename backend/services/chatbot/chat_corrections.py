@@ -1329,7 +1329,8 @@ _BIG_LANG_TAIL = re.compile(r",?\s*(?:answer|reply|respond)\s+in\s+(?:tamil|engl
 
 
 _CQ_SPLIT = re.compile(
-    r"\s*(?:[;]|,?\s+(?:and\s+also|and\s+then|and|also|then|plus|mattrum|matrum|aprm|apram)|\s+மற்றும்)\s+"
+    r"\s*(?:[;]|,?\s+(?:and\s+also|and\s+then|and|also|then|plus|mattrum|matrum|aprm|apram)|\s+மற்றும்"
+    r"|,(?=\s+(?:what|who|when|where|why|how|show|tell|list|give|compare|explain|describe)\s))\s+"
     r"(?=(?:whether|if|which|what|who|whom|when|where|why|how|is|are|was|were|does|do|did|has|have|any|show|tell|list|give|compare|check|"
     r"யார்|என்ன|எந்த|எப்போது|ஏன்|எத்தனை)(?:\s|$))", re.IGNORECASE)
 _CQ_REC = re.compile(r"\b(tslr|igrs|natham|f[\s-]?line|sd\s+attachments?|new\s+owners?|old\s+owners?|returned\s+owners?|"
@@ -1339,7 +1340,12 @@ _CQ_REC = re.compile(r"\b(tslr|igrs|natham|f[\s-]?line|sd\s+attachments?|new\s+o
 def _compound_split(text: str):
     """"which tslr fields are blank and which are the same as the application": two questions in one sentence.
     The second keeps the record the first one named. None unless both halves are real questions."""
-    parts = [p.strip(" ,.;?") for p in _CQ_SPLIT.split(text) if p and p.strip(" ,.;?")]
+    parts = []
+    for p in (p.strip(" ,.;?") for p in _CQ_SPLIT.split(text) if p and p.strip(" ,.;?")):
+        if parts and len(p.split()) < 3 and re.fullmatch(r"(?:why|how|when|where|who|which|what)(?:\s+\w+)?", p, re.IGNORECASE):
+            parts[-1] += " and " + p                  # "which of them is overdue and why"
+        else:
+            parts.append(p)
     if len(parts) < 2 or len(parts) > 5 or any(len(p.split()) < 3 for p in parts):
         return None
     rec = _CQ_REC.search(parts[0])
@@ -1367,10 +1373,13 @@ def _multi_app_plan(body: str, apps):
         fields = [re.sub(r"^(?:whether|if)\s+(?:either|both|each|any)(?:\s+of\s+them)?\s+(?:has|have)\s+", "does it have ", f, flags=re.IGNORECASE)
                   for f in fields]
         for f in fields:
+            if re.search(r"\b(?:which|who)\b.*\b(?:older|oldest|newer|newest|earlier|later|latest)\b", f, re.IGNORECASE):
+                out.append(f"which is {'newer' if re.search(r'newer|newest|later|latest', f, re.I) else 'older'}, {apps[0]} or {apps[1]}")
+                continue
             for a in apps:
                 out.append(f"{f} of {a}" if not re.match(r"^(?:does|do|is|are|did|has|have|any|either|which)\b", f, re.IGNORECASE)
                            else re.sub(r"^(?:either|which\s+of\s+them|both)\s+", "", f, flags=re.IGNORECASE) + f" {a}")
-        return out[:_BIG_MAX_CLAUSES] if len(out) >= 4 else None
+        return out[:_BIG_MAX_CLAUSES] if len(out) >= 3 else None
     qs = list(re.finditer(r"\bwhich\s+(?:one\s+|of\s+them\s+)?(?:has|have|had|is|are|does|do)\s+(?P<q>(?:no\s+|not\s+)?[^,]+?)(?=\s*(?:,|\band\b\s+which|$|\?))",
                            body, re.IGNORECASE))
     if len(qs) >= 2 or (len(qs) == 1 and len(apps) >= 2):
@@ -1413,10 +1422,43 @@ def _is_bare_column_field(field: str) -> bool:
     return len(parts) > 1 and all(_BARE_COLUMN_NOUN_RE.match(p.strip()) for p in parts)
 
 
+
+_STAT_W = r"(?:pending|approved|rejected|in[\s-]progress|escalated|overdue)"
+_STAT_ENUM = re.compile(rf"\b{_STAT_W}(?:\s*,\s*{_STAT_W})*\s*,?\s*(?:and|or|&)\s+{_STAT_W}\b|\b{_STAT_W}\s*,\s*{_STAT_W}\b", re.IGNORECASE)
+_STAT_PART_SPLIT = re.compile(
+    r",\s+(?=(?:and\s+)?(?:how|which|what|who|when|where|show|list|tell|give|compare|explain)\b)|;\s*|"
+    r"\s+and\s+(?=(?:how|which|what|who|when|where|show|list|tell|give|compare)\b)", re.IGNORECASE)
+
+
+def _status_enum_plan(text: str):
+    """"how many pending, approved and rejected applications in each ward": the splitters broke the list apart
+    ("approved and rejected" as a question of its own) or read one status. One clause per status instead."""
+    if not _STAT_ENUM.search(text) or re.search(r"(?:^|\s)\(?1[.)]\s", text) or _neg_scope.parse(text)[0]:
+        return None
+    out = []
+    for part in _STAT_PART_SPLIT.split(text):
+        part = (part or "").strip(" ,.;?")
+        if ":" in part and len(part.split(":", 1)[0].split()) <= 6:
+            part = part.split(":", 1)[1].strip(" ,.;?")     # "give me a full picture: how many ..."
+        if not part:
+            continue
+        m = _STAT_ENUM.search(part)
+        if m:
+            for st in re.findall(_STAT_W, m.group(0), re.IGNORECASE):
+                out.append(part[:m.start()] + st + part[m.end():])
+        else:
+            out.append(re.sub(r"^(?:and|then|also)\s+", "", part, flags=re.IGNORECASE))
+    return out[:_BIG_MAX_CLAUSES] if len(out) >= 2 else None
+
+
 def _big_plan(message: str):
     """A list of single questions when `message` is one large message holding several, else None."""
     text = re.sub(r"\s+", " ", (message or "").strip())
     words = text.split()
+    if len(words) >= 5 and not _howto_qa.match(text):
+        _se = _status_enum_plan(text)
+        if _se:
+            return _se
     if len(words) < 8 or _howto_qa.match(text):
         return None
     # A genuine evidence-reasoning question ("does X mean Y, explain using
@@ -1469,9 +1511,10 @@ def _big_plan(message: str):
     _has_colon_field_list = (":" in text
                               and len(_BIG_SEP.split(text.split(":", 1)[1])) >= 3)
     from backend.services.rag import parse_comparison_query as _big_plan_cmp
-    if not _has_colon_field_list and _big_plan_cmp(text):
+    _has_numbered = bool(re.search(r"(?:^|\s)\(?1[.)]\s+\S.*\s\(?2[.)]\s+\S", text))
+    if not _has_colon_field_list and not _has_numbered and _big_plan_cmp(text) and len(_compound_split(text) or []) < 3:
         return None
-    if len(words) < 14:
+    if len(words) < 14 and not _has_numbered:
         return _compound_split(text) if not _neg_scope.parse(text)[0] and not _parse_negation(text)[1] and not re.search(
             r"\b(?:compare|difference|between|versus|vs)\b", text, re.IGNORECASE) else None
     apps = []
@@ -1616,6 +1659,20 @@ def _big_plan(message: str):
             # when no OTHER field already carries its own "of"/"for" clause,
             # so a genuine bundle of independent asks ("the oldest one, and
             # the fee total for CSC applications") is not rewritten.
+            _fm = re.match(r"^\W*(?:for|about|regarding)\s+(?P<scope>.+?)\s+(?:give|show|tell|let)\b", head or "", re.IGNORECASE)
+            if _fm:                                    # "for the 3 oldest pending applications give me <columns>, then tell me ..."
+                _cols, _k = [], 0
+                while (_k < len(fields) and len(fields[_k].split()) <= 4
+                       and not re.match(r"^(?:tell|which|what|how|why|who|when|where|does|do|is|are|show|list|give|compare|explain)\b", fields[_k], re.IGNORECASE)):
+                    _cols.append(fields[_k])
+                    _k += 1
+                if _cols:
+                    fields = [f"show {_fm.group('scope')} with {', '.join(_cols)}"] + fields[_k:]
+            _lead_req = re.sub(r"[,;:\s]*(?:and\s+)?(?:then\s+)?(?:tell\s+me|give\s+me|show\s+me|let\s+me\s+know|i\s+need|need|pls\s+give\s+me|"
+                               r"please\s+give\s+me|give|show|including|include|what\s+(?:is|are))\s*$", "", head or "", flags=re.IGNORECASE).strip(" ,;:")
+            if (len(_lead_req.split()) >= 3 and re.match(r"^(?:list|show|display|give)\b", _REQ_LEAD.sub("", _lead_req).strip(), re.IGNORECASE)
+                    and not re.match(r"^(?:list|show|display|give)\s+me\s*$", _lead_req, re.IGNORECASE)):
+                fields = [_lead_req] + fields          # "list my pending CSC applications in ward 001, sort ..., tell me how many are ISD ..."
             if len(fields) >= 2:
                 _tail = re.search(r"\s+(?:of|for)\s+(?:the\s+)?\S.*$", fields[-1], re.IGNORECASE)
                 if _tail and not any(re.search(r"\s+(?:of|for)\s+\S", f, re.IGNORECASE) for f in fields[:-1]):
@@ -1644,10 +1701,17 @@ def _big_plan(message: str):
     if len(qs) >= 3:
         return qs[:_BIG_MAX_CLAUSES]
     if not _neg_scope.parse(text)[0] and not _parse_negation(text)[1]:
-        return _prose_plan(body, apps) or _compound_split(body)
+        _pp = _prose_plan(body, apps) or _compound_split(body)
+        if _pp:
+            return _pp
+        if tamil:                                       # "... எத்தனை, அவற்றில் ISD எத்தனை, பழைய விண்ணப்பம் எது"
+            _tp = [p.strip(" ,.;?") for p in re.split(r"\s*[,;]\s*", body) if p.strip(" ,.;?")]
+            if len(_tp) >= 2 and all(_TA_Q.search(p) for p in _tp):
+                return _tp[:_BIG_MAX_CLAUSES]
     return None
 
 
+_TA_Q = re.compile("எத்தனை|எது|என்ன|யார்|எப்போது|எவ்வளவு|எங்கே|ஏன்|எந்த")
 _PROSE_SEP = re.compile(r"\s*(?:,|;|\s-\s|\bthen\b|\bafter\s+that\b|\baprm\b|\bapram\b|\bappuram\b)\s*", re.IGNORECASE)
 _PROSE_NOISE = re.compile(
     r"^(?:for|about|regarding|hi|hello|hey|sir|madam|please|pls|kindly|nan|naan|can\s+you|could\s+you|i\s+(?:want|need)\s+to\s+know|i\s+am\s+checking\s+file|"
@@ -1703,7 +1767,21 @@ async def _answer_big(clauses, message, session_id, officer, db, chat_history):
     # itself named "ward" is substituted in for a later clause's bare
     # "there", so the officer's own wording reaches the handler intact.
     _last_ward = None
+    _exp = []
+    for _c in clauses:      # "what is its survey number and applicant name" -> one question per field
+        _m = re.match(r"^(?:what\s+(?:is|are)\s+|tell\s+me\s+)?(its|their)\s+([a-z/ -]{3,28}?)\s+and\s+([a-z/ -]{3,28})\??$", _c.strip(), re.IGNORECASE)
+        _exp += [f"{_m.group(1)} {_m.group(2)}", f"{_m.group(1)} {_m.group(3)}"] if _m else [_c]
+    clauses = _exp
+    _list_seen = False
     for clause in clauses:
+        clause = re.sub(r"\s+and\s+why\??$", "", clause, flags=re.IGNORECASE)
+        if re.match(r"^what\s+(?:should\s+i|i\s+should)\s+do\s+(?:first|next)\??$", clause.strip(), re.IGNORECASE):
+            clause = "which is the oldest" if _list_seen else "which of my files should I worry about first"
+        if re.match(r"^(?:show|list|display)\b.*\bapplications?\b", clause.strip(), re.IGNORECASE):
+            _list_seen = True
+        clause = re.sub(r"^(?:(?:and|appuram|apram)\s+)?(pending|approved|rejected|isd|nisd)\s+(?:evlo|evvalavu)\b.*$",
+                        r"how many " + chr(92) + "1 applications", clause, flags=re.IGNORECASE)
+        clause = re.sub(r"^(how\s+many)\s+(isd|nisd|csc|citizen|sro)\s+(?=(?:are|is)\s)", r"\1 \2 applications ", clause, flags=re.IGNORECASE)
         if (_last_ward and _BARE_THERE_RE.search(clause)
                 and not _WARD_NAMED_RE.search(clause)):
             clause = _BARE_THERE_RE.sub(f"in ward {_last_ward}", clause, count=1)

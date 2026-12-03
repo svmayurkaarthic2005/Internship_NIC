@@ -58,7 +58,21 @@ async def llm_slot():
         record_llm((time.perf_counter() - started) * 1000)
 
 
-async def guarded_stream(make_stream) -> AsyncIterator:
+def first_token_deadline(prompt_chars: int = 0) -> float:
+    """Seconds to wait for the first token of a prompt this long.
+
+    Ollama reads the whole prompt before it writes a word, and on a CPU-only host it reads
+    ~20 tokens/s (measured: 22.6). A fixed 60 s therefore failed every prompt over ~1,300
+    tokens -- a document question with its evidence -- as "the model stopped responding",
+    while the model was still reading. The deadline grows with the prompt at
+    LLM_PROMPT_TOKENS_PER_SECOND (a calibration knob: raise it on a GPU host) and never drops
+    below LLM_FIRST_TOKEN_TIMEOUT_SECONDS; LLM_STREAM_TOTAL_SECONDS still caps the whole reply."""
+    est_tokens = max(0, prompt_chars) / 4
+    rate = max(1.0, settings.LLM_PROMPT_TOKENS_PER_SECOND)
+    return max(settings.LLM_FIRST_TOKEN_TIMEOUT_SECONDS, est_tokens / rate)
+
+
+async def guarded_stream(make_stream, prompt_chars: int = 0) -> AsyncIterator:
     """Yield from `make_stream()` with a first-token, an idle and a total deadline.
 
     Raises LLMStalled when one passes. The stream is always closed afterwards (also when the
@@ -67,9 +81,10 @@ async def guarded_stream(make_stream) -> AsyncIterator:
     stream = make_stream()
     started = time.monotonic()
     first = True
+    first_wait = first_token_deadline(prompt_chars)
     try:
         while True:
-            wait = settings.LLM_FIRST_TOKEN_TIMEOUT_SECONDS if first else settings.LLM_STREAM_IDLE_SECONDS
+            wait = first_wait if first else settings.LLM_STREAM_IDLE_SECONDS
             left = settings.LLM_STREAM_TOTAL_SECONDS - (time.monotonic() - started)
             if left <= 0:
                 raise LLMStalled("total")
@@ -78,7 +93,8 @@ async def guarded_stream(make_stream) -> AsyncIterator:
             except StopAsyncIteration:
                 return
             except asyncio.TimeoutError:
-                raise LLMStalled("first token" if first else "idle") from None
+                raise LLMStalled(f"no first token within {min(wait, left):.0f}s" if first
+                                 else f"idle for {min(wait, left):.0f}s") from None
             first = False
             yield chunk
     finally:

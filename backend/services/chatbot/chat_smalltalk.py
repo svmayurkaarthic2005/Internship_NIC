@@ -364,6 +364,9 @@ def _is_mutation_request(message: str) -> bool:
     first = re.split(r"[\s,]+", text)[0].strip(_TRIM_CHARS)
     if first not in _MUTATION_VERBS:
         return False
+    # "register status of <application>" is a read; "register a new application" is not.
+    if first == "register" and re.match(r"register\s+(?:status|details?|info\w*|data|entr\w+|number|summary|record|remarks?)\b", text):
+        return False
     # "reject it" / "approve this" / "delete that" -- the object is a pointer to
     # the record just discussed.
     if first in _MUTATION_VERBS and re.fullmatch(
@@ -2415,7 +2418,7 @@ _KNOWN_SIS_ACRONYMS = frozenset({
     # "fmb" deliberately NOT here: no backing glossary entry.
     # "hqdt" is fully backed by glossary and full_field_patta_transfer tables (Approved/Rejected By ZDT/HQDT).
     "rera", "dtcp", "tslr", "zdt", "hqdt", "dro", "dis", "sis", "dsc", "sro", "csc",
-    "igrs", "isd", "nisd", "can", "sla", "patta", "chitta", "tahsildar", "subdivision"
+    "igrs", "isd", "nisd", "can", "sla", "patta", "chitta", "tahsildar", "subdivision", "uds", "natham"
 })
 
 

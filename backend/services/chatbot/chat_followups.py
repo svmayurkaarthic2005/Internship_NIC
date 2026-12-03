@@ -1826,6 +1826,33 @@ def _attachment_turn_is_not_about_a_file(message: str) -> bool:
                 or _is_out_of_scope(message))
 
 
+_FILENAME_EXT_RE = re.compile(r"\.(?:csv|pdf|docx?|txt|xlsx?)\b", re.IGNORECASE)
+
+
+async def _early_turn_yields_to_attachment(message: str, officer, session_id: str, db) -> bool:
+    """`_calc_turn` / `_stats_turn` / `_howto_turn` and the rest of `process_chat`'s
+    early-dispatch chain run before `attachment_qa.plan_answer()` ever gets a look,
+    and none of them know an upload exists -- so "lowest fee in synthetic_application_register.csv"
+    was answered from the officer's own database register while naming the uploaded file.
+    A cheap word/extension scan avoids the DB round-trip on the common no-attachment turn;
+    only once that hits do we check for a real active document and an explicit reference to it."""
+    low = (message or "").lower()
+    if not (any(w in low for w in attachment_qa._DOC_WORDS)
+            or attachment_qa._PAGE_OR_FILETYPE_RE.search(low)
+            or _FILENAME_EXT_RE.search(low)):
+        return False
+    try:
+        docs = await attachment_qa.attachment_store.active_documents(
+            db, officer.officer_id if officer else None, session_id)
+    except Exception:
+        return False
+    if not docs:
+        return False
+    return bool(attachment_qa.mentions_filename(message, docs)
+                or any(w in low for w in attachment_qa._DOC_WORDS)
+                or attachment_qa._PAGE_OR_FILETYPE_RE.search(low))
+
+
 _TANGLISH_ALL_RE = re.compile(
     r"\b(?:ellam|ellaam|elam|ellaa|ella|ellarum|ellarukum|anaithu|anaithum)\b|எல்லா(?:ம்)?|அனைத்து(?:ம்)?", re.IGNORECASE)
 
@@ -1885,6 +1912,51 @@ def _effective_previous_question(chat_history: list) -> str:
     return ""
 
 
+def _prev_turn_was_attachment(chat_history: list) -> bool:
+    """Return True when the preceding turn answered an uploaded document."""
+    last_assistant = ""
+    for h in reversed(chat_history or []):
+        if (h.get("role") or "user") == "assistant":
+            if h.get("intent") == "attachment_qa":
+                return True
+            last_assistant = (h.get("content") or "").strip()
+            break
+    low_a = last_assistant.lower()
+    if (
+        low_a.startswith("extracted contents of ")
+        or low_a.startswith("⚠️ **partial extracted contents")
+        or low_a.startswith("complete document contents:")
+        or low_a.startswith("all parts have already been displayed")
+        or "[intent:attachment_qa]" in low_a
+        or ("sections:" in low_a and "ask about any section for its details." in low_a)
+        or "from your uploaded file" in low_a
+        or "in the uploaded document" in low_a
+    ):
+        return True
+    prev_user = _last_user_message(chat_history) or ""
+    if prev_user and (
+        _names_a_file(prev_user)
+        or attachment_qa.is_outline_request(prev_user)
+        or attachment_qa.is_content_request(prev_user)
+        or attachment_qa.is_project_relevance_request(prev_user)
+        or bool(attachment_qa.location_reference(prev_user))
+        or bool(
+            re.search(
+                r"\b(?:projects?|skills?|certifications?|qualifications?|resumes?|cvs?|internships?|publications?)\b",
+                prev_user,
+                re.IGNORECASE,
+            )
+        )
+    ):
+        if not re.search(
+            r"\b(?:applications?|apps?|applicants?|survey\s+no|field\s+visits?|patta|isd|nisd)\b",
+            prev_user,
+            re.IGNORECASE,
+        ):
+            return True
+    return False
+
+
 def _rescope_list_followup(message: str, chat_history: list) -> str:
     """Fold a bare list follow-up back into the question it continues.
 
@@ -1899,9 +1971,9 @@ def _rescope_list_followup(message: str, chat_history: list) -> str:
     from .chat_shared import is_prohibit_listing
     if is_prohibit_listing(message):
         return message
-    if _names_a_file(message):
-        # The message names an attached file, so it is about that file and not
-        # a continuation of the previous listing. See `_names_a_file`.
+    if _names_a_file(message) or _prev_turn_was_attachment(chat_history):
+        # The message names an attached file or continues an attachment turn,
+        # so it is not a continuation of a previous SIS register listing.
         return message
     # These cues are matched against a spelling-corrected COPY, never against
     # the officer's own words: the corrected text decides whether this is a
@@ -1910,7 +1982,26 @@ def _rescope_list_followup(message: str, chat_history: list) -> str:
     # thm are aproved") stopped looking like a follow-up at all and the scope of
     # the question it continued was silently dropped.
     probe = fctx.correct_spelling(message)
+    if attachment_qa.is_project_relevance_request(probe) or (
+        re.search(
+            r"\b(?:projects?|skills?|certifications?|qualifications?|resumes?|cvs?|internships?|publications?)\b",
+            probe,
+            re.IGNORECASE,
+        )
+        and not re.search(
+            r"\b(?:applications?|apps?|applicants?|survey\s+no|field\s+visits?|patta|isd|nisd)\b",
+            probe,
+            re.IGNORECASE,
+        )
+    ):
+        # Document/resume topic queries ("List all projects.") belong to
+        # active attachments rather than an SIS application list follow-up.
+        return message
     has_pronoun = bool(_PLURAL_BACKREF_RE.search(probe))
+    # "List my pending CSC applications in ward 001, sort THEM by date" names its own list; "them" is the sort's object
+    if (has_pronoun and len(message.split()) >= 5 and re.match(r"^\W*(?:list|show|display|give)\b", probe, re.IGNORECASE)
+            and re.search(r"\bapplications?\b", probe, re.IGNORECASE)):
+        return message
     if not has_pronoun:
         if not _LIST_FOLLOWUP_CUE_RE.search(probe):
             return message
@@ -1968,6 +2059,16 @@ def _rescope_list_followup(message: str, chat_history: list) -> str:
 # functions below are the orchestration half: load the record, answer a scoped
 # list question from it, and rewrite a singular question so the rest of the
 # pipeline sees a self-contained one.
+
+
+def _superlative_pick(message: str, answer: str):
+    """"which is the oldest" / "the newest" over a list names ONE row in its answer. Returns that application number so
+    the next turn's "its / அதன்" means it (a peek: the list itself stays whole, so a chained "and the newest?" still works)."""
+    if not re.search(r"\b(?:oldest|earliest|older|newest|latest|newer|most\s+recent|pazhusu|puthusu|pudhusu)\b|பழைய|புதிய|சமீபத்திய",
+                     message or "", re.IGNORECASE):
+        return None
+    found = re.findall(r"\d{4}/\d{3,4}/\d{1,3}/\d+", answer or "")
+    return found[0] if len(set(found)) == 1 else None
 
 
 def _followup_out_context(scoped_sd: dict, prior, row_peek: bool = False, last_peeked: str = None):
@@ -2293,6 +2394,9 @@ def _followup_is_self_contained(message: str) -> bool:
             or _unknown_message_kind(message) not in (None, "bare_ref") or _contentless_message(message)):
         return True
     _lw = (message or "").lower().strip()
+    # "explain ISD" / "explain patta" / "explain zdt": a definition of a jargon word, never the application in view
+    if re.fullmatch(r"(?:explain|define|describe)\s+(?:isd|nisd|uds|zdt|hqdt|dsc|sro|can|uareg|natham|fmb|patta|chitta|igrs|csc|sis|sd|dis|dro)\s*[?.!]*", _lw):
+        return True
     if len(_lw.split()) >= 4 and re.match(
             r"(?:explain|describe|define|elaborate|why|how\s+(?:do|does|can|to|should)|"
             r"what\s+is\s+the\s+difference)\b", _lw) \

@@ -259,7 +259,9 @@ async def gather_evidence(db, officer, app_no: str) -> Dict[str, Any]:
     # chitta record, an NISD file's is the full-field one; they never both
     # carry rows for the same application (CLAUDE.md, "Old-owner record").
     if code == "0154":
-        old_rows = await _oldowner_qa.load(db, app_no)
+        # load() returns (old-owner rows, sub-division rows); the pair itself is always
+        # truthy and its items are lists, which crashed `dict(r)` below on every ISD file
+        old_rows = (await _oldowner_qa.load(db, app_no))[0]
         old_table = "chitta_temp_old_owner"
     elif code == "0153":
         old_rows = await _newowner_qa.load_old(db, app_no)

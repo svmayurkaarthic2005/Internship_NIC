@@ -392,6 +392,15 @@ async def _calc_turn(message, session_id, officer, db, chat_history):
     text = (message or "").strip()
     if not text or len(text.split()) > 30 or extract_application_number(text):
         return None
+    # "of those, how many are ISD" / "அவற்றில் ISD எத்தனை" over a list on screen counts THAT list, not the whole register
+    if fctx._PLURAL_BACKREF_RE.search(text) and re.search(r"how\s+many|எத்தனை|\bevlo\b", text, re.IGNORECASE):
+        try:
+            _pc = await _cb()._load_followup_context(db, session_id, chat_history, message,
+                                                      officer.officer_id if officer else None)
+        except Exception:
+            _pc = None
+        if _pc is not None and getattr(_pc, "entity", None) == fctx.ENTITY_APPLICATION_LIST:
+            return None
     text = _fragment_typo_fix(text) or text
     lang = detect_language(text)
     ta = lang in ("ta", "tanglish")
@@ -457,7 +466,12 @@ async def _calc_turn(message, session_id, officer, db, chat_history):
             return None
         from backend.services.postgres import get_all_service_code_applications
         rows = _ccrows if '_ccrows' in locals() and _ccrows is not None else (((await get_all_service_code_applications(db, officer, hide_rejected=False)) or {}).get("applications") or [] if db else [])
+        _calc_qa.PICKED_ROWS.set([])
         reply = _calc_qa.date_extreme(text, rows, ta) or _calc_qa.answer(text, rows)
+        _picked = _calc_qa.PICKED_ROWS.get()
+        if reply and _picked:       # "the 3 oldest ..." -> "which of them is overdue" means those three
+            _pc = fctx.build_context("followup_list", {"applications": _picked})
+            calc_structured_context = _pc.to_json() if _pc else None
     if not reply:
         return None
     if db:
@@ -697,6 +711,10 @@ async def _answer_multi(plan, message, session_id, officer, db, chat_history):
     # "there".
     _last_ward = None
     for clause in what:
+        # "pending applications evlo, approved evlo, rejected evlo": each is a count of its own, not a scope on the list above
+        clause = re.sub(r"^(?:(?:and|appuram|apram)\s+)?(pending|approved|rejected|isd|nisd)\s+(?:evlo|evvalavu)\b.*$",
+                        r"how many \1 applications", clause, flags=re.IGNORECASE)
+        clause = re.sub(r"^(how\s+many)\s+(isd|nisd|csc|citizen|sro)\s+(?=(?:are|is)\s)", r"\1 \2 applications ", clause, flags=re.IGNORECASE)
         if (_last_ward and _mc_BARE_THERE_RE.search(clause)
                 and not _mc_WARD_NAMED_RE.search(clause)):
             clause = _mc_BARE_THERE_RE.sub(f"in ward {_last_ward}", clause, count=1)

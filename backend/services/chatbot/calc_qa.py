@@ -274,6 +274,8 @@ def answer(message: str, rows: List[dict]) -> Optional[str]:
                 if not rk.group(3):
                     best = items[0][1]
                     tied = [k for k, v in cnt.items() if v == best]
+                    if len(tied) == 1:                  # "of those" next means the winning group's rows
+                        PICKED_ROWS.set([r for r in pool if key(r) == tied[0]])
                     return (f"{', '.join(name(k) for k in sorted(tied))} — {best} application(s), the {'fewest' if least else 'most'} "
                             f"of {len(cnt)} {kind}s ({len(pool)} in all).")
                 return f"Top {len(items)} {kind}s: " + ", ".join(f"{name(k)} {v}" for k, v in items) + f" ({len(pool)} in all)."
@@ -335,7 +337,12 @@ def blocks_in_ward(text: str, rows: List[dict], ta: bool = False) -> Optional[st
     parts = ", ".join(f"{b} ({n})" for b, n in sorted(counts.items(), key=lambda kv: -kv[1]))
     if ta:
         return f"வார்டு {ward}-ல் {len(counts)} பிளாக்குகளில் விண்ணப்பங்கள் உள்ளன: {parts}."
-    return f"{len(counts)} block(s) in ward {ward} contain applications: {parts}."
+    ranked = sorted(counts.items(), key=lambda kv: -kv[1])
+    lead = ""
+    if re.search(r"most|highest|largest|biggest|maximum|top", t, re.IGNORECASE) and ranked:
+        tied = [b for b, n in ranked if n == ranked[0][1]]
+        lead = f"Block {' / '.join(tied)} has the most in ward {ward} — {ranked[0][1]} application(s). "
+    return f"{lead}{len(counts)} block(s) in ward {ward} contain applications: {parts}."
 
 
 def channel_breakdown(text: str, rows: List[dict], ta: bool = False) -> Optional[str]:
@@ -379,13 +386,17 @@ _CC_TAWORD = re.compile(r"\bethana\b|\bevalo\b|\bevlo\b|எத்தனை|எ�
 
 
 _DATE_EXTREME = re.compile(
-    r"\b(earliest|oldest|latest|newest|most\s+recent(?:ly)?)\b.{0,40}\b(submit\w*|submission|filed|application)\b|"
-    r"\b(submit\w*|submission|filed|application)\b.{0,10}\b(earliest|oldest|latest|newest|most\s+recent(?:ly)?)\b",
+    r"\b(earliest|oldest|latest|newest|most\s+recent(?:ly)?)\b.{0,40}\b(submit\w*|submission|filed|applications?)\b|"
+    r"\b(submit\w*|submission|filed|applications?)\b.{0,10}\b(earliest|oldest|latest|newest|most\s+recent(?:ly)?)\b",
     re.IGNORECASE)
 # "longest to approve" / "took the longest" / "pending the longest" are decision-duration
 # questions, answered by the existing compare_applications superlative over DECIDED files --
 # a different thing from "which was submitted earliest/latest", which this function answers.
 _DATE_EXTREME_EXCLUDE = re.compile(r"\bapprove\b|\bdecide\w*\b|\bpending\s+(?:the\s+)?longest\b|\btook\b|\btake\b", re.IGNORECASE)
+
+
+import contextvars as _cv
+PICKED_ROWS: "_cv.ContextVar[list]" = _cv.ContextVar("calc_picked_rows", default=[])
 
 
 def date_extreme(text: str, rows: List[dict], ta: bool = False) -> Optional[str]:
@@ -403,6 +414,16 @@ def date_extreme(text: str, rows: List[dict], ta: bool = False) -> Optional[str]
     pool = [r for r in rows if _has(r, spec) and r.get("submission_date")]
     if not pool:
         return None
+    _nm = re.search(r"\b(\d{1,2}|two|three|four|five|ten)\s+(?:earliest|oldest|latest|newest|most\s+recent)\b", t, re.IGNORECASE)
+    if _nm:                                   # "the 3 oldest pending applications" -> three rows, not one date
+        _w = {"two": 2, "three": 3, "four": 4, "five": 5, "ten": 10}
+        n = int(_nm.group(1)) if _nm.group(1).isdigit() else _w[_nm.group(1).lower()]
+        pick = sorted(pool, key=lambda r: (str(r["submission_date"])[:10], str(r.get("application_number"))), reverse=latest)[:max(1, n)]
+        lines = "; ".join(f"{r.get('application_number')} ({str(r['submission_date'])[:10]}, ward {r.get('ward_number')}, survey {r.get('survey_no') or r.get('survey_number')}, {r.get('submission_channel')})"
+                          for r in pick)
+        word = "newest" if latest else "oldest"
+        PICKED_ROWS.set(list(pick))
+        return f"The {len(pick)} {word}: {lines}." if not ta else f"{len(pick)} {word}: {lines}."
     dates = sorted({str(r["submission_date"])[:10] for r in pool})
     target = dates[-1] if latest else dates[0]
     apps = sorted(r.get("application_number") for r in pool if str(r.get("submission_date"))[:10] == target)
@@ -587,7 +608,12 @@ def compare_codes(text: str, rows: List[dict], ta: bool = False,
             if c in SIS_URBAN_SERVICES and c not in codes:
                 codes.append(c)
     # 2. Only if the query itself did NOT specify 2 codes, use history fallback codes_override
-    if len(codes) != 2 and codes_override and len(codes_override) == 2:
+    # History codes are only a referent for a count-shaped follow-up ("which has more", "numbers only");
+    # "compare the final remark in the transfer table with ..." or "explain the difference between a
+    # field visit ... and a date" names no count and is not a code comparison.
+    if len(codes) != 2 and codes_override and len(codes_override) == 2 and (
+            _CMP_COUNT_WORD.search(t) or _CMP_HAS_CODE_SIGNAL.search(t)
+            or re.search(r"\b(?:them|both|again|numbers?\s+only|data\s+only|statuses)\b", t, re.IGNORECASE)):
         codes = [c for c in codes_override if c in SIS_URBAN_SERVICES]
     if len(codes) != 2:
         if re.search(r"f[\s-]?line", t, re.IGNORECASE) and re.search(r"appeal", t, re.IGNORECASE):

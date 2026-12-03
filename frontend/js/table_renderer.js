@@ -697,7 +697,7 @@ function prepareApplicationDetailTable(data, isTamil = false) {
     const rawRows = [
         { [fld.fieldCol]: fld.serialNo,     [fld.detailCol]: data.serial_number !== undefined && data.serial_number !== null ? String(data.serial_number) : null },
         { [fld.fieldCol]: fld.appNo,        [fld.detailCol]: data.application_number || data.application_id || 'N/A' },
-        { [fld.fieldCol]: fld.status,       [fld.detailCol]: data.application_status || data.status },
+        { [fld.fieldCol]: fld.status,       [fld.detailCol]: (() => { const v = data.application_status || data.status; return v ? String(v).trim().replace(/_/g, ' ').replace(/\w/g, c => c.toUpperCase()) : v; })() },
         { [fld.fieldCol]: fld.appType,      [fld.detailCol]: data.type || data.application_type },
         { [fld.fieldCol]: fld.workflowState,[fld.detailCol]: data.workflow_state || data.stage },
         { [fld.fieldCol]: fld.appDate,      [fld.detailCol]: formatDateVal(data.application_date || data.submission_date) },

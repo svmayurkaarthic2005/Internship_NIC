@@ -2021,6 +2021,9 @@ def _apply_followup_resolution(message: str, resolution,
             and not re.search(r"survey\s*(?:no\.?|number)?\s*\d|கணக்கெண்|சர்வே\s*\d",
                               message.lower())):
         base = message.strip()
+        # a bare "patta" before "survey N" routes to application_status; "patta number" is the survey field
+        if re.fullmatch(r"pa?tt?a", base.lower()):
+            base = "patta number of"
         # The previous answer was about this survey's owners (ctx.intent). A bare
         # owner sub-field follow-up carries no owner keyword, so "<q> survey 5"
         # would route to survey_detail and never reach the owner columns. Name

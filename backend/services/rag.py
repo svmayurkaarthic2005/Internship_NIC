@@ -3168,8 +3168,14 @@ def parse_comparison_query(message: str) -> Optional[dict]:
         r"|\b(?:channel|source)s?[\s-]?wise\b"
         r"|\bbreak\s?downs?\b[^.?!]{0,24}\b(?:channel|source)s?\b"
         r"|\b(?:channel|source)s?\b[^.?!]{0,16}\bbreak\s?downs?\b", msg))
-    if not numbers and (_implied_ok or _per_channel) \
-            and _tok_index(tokens, ("channel", "channels", "source", "sources")) is not None:
+    # A bare "sources" is only a channel when the message says it is about how
+    # applications arrive ("submission source", "each source"); "which specialized detail
+    # sources have no matching record" asks about data tables and was answered CSC 101 / SRO 19.
+    _chan_word = _tok_index(tokens, ("channel", "channels")) is not None
+    _src_word = (_tok_index(tokens, ("source", "sources")) is not None
+                 and bool(re.search(r"\b(?:submission|submitted|application|filing|filed|each|every|per|by|across)\b", msg, re.I))
+                 and not re.search(r"\b(?:detail|specialized|specialised|data|record|table|database)s?\s+sources?\b", msg, re.I))
+    if not numbers and (_implied_ok or _per_channel) and (_chan_word or _src_word):
         return {"kind": "channel", "left": None, "right": None, "aspect": "count"}
     if not numbers and _implied_ok and _tok_index(tokens, ("type", "types")) is not None \
             and _tok_index(tokens, ("application", "applications")) is not None:

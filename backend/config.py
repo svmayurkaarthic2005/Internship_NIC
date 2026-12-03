@@ -3,7 +3,7 @@ Configuration management using pydantic-settings
 """
 import json
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from pydantic_settings import BaseSettings
 from pydantic import validator
 
@@ -90,6 +90,11 @@ class Settings(BaseSettings):
     # little more prompt-eval time on llama3.1:8b; worth it for complete
     # answers.
     LLM_NUM_CTX: int = 16384
+    # Model layers Ollama puts on the GPU (None: Ollama decides). On the dev laptop the only GPU is
+    # the Radeon 740M iGPU (Vulkan, OLLAMA_IGPU_ENABLE=1), which shares system RAM: all 33 layers
+    # plus the 16k-context cache ran out of device memory and every call returned HTTP 500, while
+    # 30 layers fit. Set per machine in .env; every call must use the same value, or Ollama reloads.
+    LLM_NUM_GPU: Optional[int] = None
     # Wall-clock ceiling on a single non-streaming LLM call. A long generation
     # on CPU can otherwise outrun the client / reverse-proxy timeout and hang
     # the request with nothing to show; on timeout the caller gets a readable
@@ -102,6 +107,9 @@ class Settings(BaseSettings):
     LLM_QUEUE_WAIT_SECONDS: float = 20.0
     # Stream deadlines: first token (slow with a 16k prompt), gap between chunks, whole reply.
     LLM_FIRST_TOKEN_TIMEOUT_SECONDS: float = 60.0
+    # Prompt-reading speed the first-token deadline assumes (llm_gate.first_token_deadline).
+    # Measured 22.6 tokens/s on the CPU-only dev host; set it higher on a GPU host.
+    LLM_PROMPT_TOKENS_PER_SECOND: float = 15.0
     LLM_STREAM_IDLE_SECONDS: float = 30.0
     LLM_STREAM_TOTAL_SECONDS: float = 180.0
     # HTTP timeouts on the Ollama chat and embedding clients.
@@ -139,11 +147,11 @@ class Settings(BaseSettings):
     # pages is rejected — the officer is asked to upload only the relevant
     # pages. PDF pages are counted exactly; Word pages are estimated from the
     # extracted text length (Word has no reliable page count without rendering).
-    UPLOAD_MAX_DOC_PAGES: int = 15
+    UPLOAD_MAX_DOC_PAGES: int = 100
     # Chars-per-page used to estimate a Word document's page count.
     UPLOAD_EST_CHARS_PER_PAGE: int = 1800
     # Hard ceiling on the characters kept from any one upload, whatever its type.
-    UPLOAD_MAX_DOC_CHARS: int = 20000
+    UPLOAD_MAX_DOC_CHARS: int = 250000
     # Largest upload accepted, in bytes. Checked against the bytes actually
     # read, never against a client-declared Content-Length.
     UPLOAD_MAX_FILE_BYTES: int = 5 * 1024 * 1024

@@ -1250,6 +1250,7 @@ _SINGULAR_FIELD_CUES = (
     "area", "extent", "fee",
     "amount", "channel", "deed", "reason", "type", "date", "when", "who",
     "owner", "subdivision", "sub-division", "document", "scheduled",
+    "workflow", "history", "litigation", "encroachment", "subdiv",
     "how long", "since when", "how many days", "why",
     "approved", "rejected", "overdue", "igrs", "schedul",
     # "and the ip?" / "is that ip internal?" -- the submitting IP of the file in view
@@ -2457,7 +2458,7 @@ _PLURAL_BACKREF_RE = re.compile(
     r"|\bonly\s+(?:the\s+)?(?:application|app)\s*(?:no\.?|number)\b"
     r"|\b(?:application|app)\s*(?:no\.?|number)\s+(?:with|and)\b"
     r"|\b(?:avai|avatrai|avatrin|rendum|rendaiyum|adhunga)\b"
-    r"|அவை|அவற்றை|அவற்றின்|இரண்டும்|இரண்டையும்",
+    r"|அவை|அவற்றை|அவற்றின்|அவற்றில்|அவற்றுள்|இரண்டும்|இரண்டையும்",
     re.IGNORECASE,
 )
 

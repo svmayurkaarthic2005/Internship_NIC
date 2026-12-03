@@ -37,6 +37,9 @@ _BLANK = re.compile(
     r"பதிவு\s*செய்யப்படாத|பதிவில்லாத|காலியாக|காலியான|விடுபட்ட|நிரப்பப்படாத|\b(?:kaali|illatha|illadha)\b", re.IGNORECASE)
 _GENERIC = re.compile(r"\b(?:fields?|details?|columns?|information|info|data|items?|values?|entries|anything|everything|something|which|what|list)\b|"
                       r"எந்த|என்னென்ன|விவரங்கள்|புலங்கள்", re.IGNORECASE)
+# An open-ended 'what is still missing before X can be concluded' is reasoning over several sources,
+# not a request to list one record's blank columns.
+_EVIDENCE_Q = re.compile(r"\b(?:before|definitive\w*|conclusive\w*|enough|proof|to\s+(?:say|confirm|conclude|close))\b", re.IGNORECASE)
 _SAME = re.compile(
     r"(?:did\s*n'?t|did\s+not|not|never|hasn'?t|haven'?t|no)\s+(?:been\s+)?(?:change[d]?|modif\w+|updated)|\bunchanged\b|"
     r"\bno\s+change|\bnot\s+differ\w*|மாறவில்லை|மாறாத|\bmaar(?:alai|ala|alaya)\b", re.IGNORECASE)
@@ -157,7 +160,7 @@ def _rewrite_neg(message: str, chat_history=None) -> Optional[str]:
     if _MISSREC.search(bare):
         KIND.set("missrec")
         return "missing recommendation" + tail
-    if _BLANK.search(bare) and _GENERIC.search(bare) and not re.search(r"\b(?:mobile|phone|aadhaar|aadhar)\b", bare, re.I):
+    if _BLANK.search(bare) and _GENERIC.search(bare) and not _EVIDENCE_Q.search(bare) and not re.search(r"\b(?:mobile|phone|aadhaar|aadhar)\b", bare, re.I):
         hint = _hint(bare, chat_history)
         KIND.set("blank")
         word = "complete details" if hint in ("natham", "new owner", "old owner", "sd attachment", "returned owner") else "everyfield"
@@ -300,3 +303,72 @@ def rewrite(message: str, chat_history=None) -> Optional[str]:
     HYP.set(True)
     out = _rewrite_neg(core, chat_history)
     return out if out is not None else core
+
+
+# "explein ISD", "bredify NISD", "brefly explain CAN", "சுருக்கமாக விளக்கு ISD": an explain / brief word (any slip) in front of a
+# short subject is the plain "explain <subject>" the glossary and definition handlers already answer.
+_EXPL_VERBS = ("explain", "describe", "elaborate", "clarify")
+_EXPL_BRIEF = ("briefly", "brief", "shortly", "short", "quickly", "simply", "summarise", "summarize")
+_EXPL_TA = ("விளக்கு", "விளக்கவும்", "சுருக்கமாக", "சுருக்கமா")
+_EXPL_FILL = {"me", "pls", "plz", "please", "about", "the", "a", "an", "in", "detail", "details", "to"}
+
+
+def explain_rewrite(message: str) -> Optional[str]:
+    import difflib
+    toks = (message or "").strip(" ?.!").split()
+    if not 2 <= len(toks) <= 7 or "/" in (message or ""):
+        return None
+    m = re.fullmatch(r"(?:tell|say)\s+me\s+(?:about|abt)\s+(\d{4}|[A-Za-z]{2,5})", " ".join(toks), re.IGNORECASE)
+    if m and m.group(1).lower() not in ("my", "the", "it", "this", "all"):
+        return "what is " + m.group(1)
+    rest, hit = [], False
+    for t in toks:
+        w = t.lower().strip(",")
+        if any(x in w for x in _EXPL_TA):
+            hit = True
+        elif len(w) >= 5 and (difflib.get_close_matches(w, _EXPL_VERBS, 1, 0.74)
+                              or difflib.get_close_matches(w, _EXPL_BRIEF, 1, 0.7)):
+            hit = True
+        elif w not in _EXPL_FILL:
+            rest.append(t)
+    if not (hit and rest and len(rest) <= 4):
+        return None
+    # one word is a definition ("what is ZDT"): that form is never read as a field of the application in view
+    rest = [{"பட்டா": "patta", "சிட்டா": "chitta"}.get(r, r) for r in rest]
+    return ("what is " if len(rest) == 1 and not rest[0].isdigit() else "explain ") + " ".join(rest)
+
+
+# one-word slips of the request verbs / wh-words that a later fuzzy layer would read as another word ("lst" -> "last",
+# "wher" -> "when"); fixed first, whole tokens only
+_SLIPS = {"lst": "list", "lisst": "list", "shw": "show", "shwo": "show", "sho": "show", "dispaly": "display",
+          "disply": "display", "wher": "where", "whr": "where", "whn": "when", "wen": "when", "wat": "what",
+          "hw": "how", "wich": "which", "whihc": "which", "tel": "tell", "abut": "about", "fnd": "find",
+          "giv": "give", "pdff": "pdf", "pfd": "pdf", "cvs": "csv", "uploded": "uploaded", "uplaoded": "uploaded",
+          "attachd": "attached", "atached": "attached", "documnt": "document", "docment": "document", "flie": "file", "fiel": "file", "giv": "give", "gve": "give", "chek": "check", "detials": "details", "detials.": "details"}
+
+
+def fix_slips(message: str) -> Optional[str]:
+    toks = (message or "").split()
+    if not 1 <= len(toks) <= 12:
+        return None
+    if re.fullmatch(r"(?:and\s+)?(?:the\s+)?(?:by\s+ward|ward[\s-]?wise|wards?|per\s+ward)\s*[?.!]*", (message or "").strip(), re.IGNORECASE):
+        return "ward wise breakdown of them"   # a bare grouping word after a list: count that list per ward
+    out = [_SLIPS.get(t.lower(), t) for t in toks]
+    return " ".join(out) if out != toks else None
+
+
+_DB_SRC = re.compile(r"\b(?:from|in|using|per|as per)\s+(?:our|the|my|sis)?\s*(?:register|database|db|records)\b[,]?", re.IGNORECASE)
+
+
+def strip_db_source(message: str) -> Optional[str]:
+    """"from our register how many approved" names the register as the source, which is where every question
+    without a file already goes: take the source phrase off so the ordinary count handlers see the question."""
+    m = message or ""
+    if not _DB_SRC.search(m) or re.search(r"\d{4}\s*/", m):
+        return None
+    rest = re.sub(r"\s+", " ", _DB_SRC.sub(" ", m)).strip(" ,?.")
+    if len(rest.split()) < 2 or re.search(r"(?i)\s(?:are|is|do|does|have|has)$", rest):
+        return None
+    if re.fullmatch(r"(?i)how many (?:are )?(?:approved|pending|rejected)", rest):
+        rest += " applications"
+    return rest

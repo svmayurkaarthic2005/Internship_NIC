@@ -279,6 +279,7 @@ from .chat_followups import (
     _asks_applicant_focus,
     _asks_for_specific_detail,
     _attachment_turn_is_not_about_a_file,
+    _early_turn_yields_to_attachment,
     _carried_details_message,
     _context_from_history,
     _conversation_recall_reply,
@@ -286,6 +287,7 @@ from .chat_followups import (
     _extract_app_number_from_context,
     _followup_is_self_contained,
     _followup_out_context,
+    _superlative_pick,
     _foreign_geo_denial,
     _fragment_typo_fix,
     _fullform_detail_reply,
@@ -951,6 +953,18 @@ _ORDINAL_VISIT_PHRASE_RE = re.compile(
     re.IGNORECASE)
 
 
+def _split_pick_clauses(clauses):
+    """"which is the oldest and its ward and why" -> ["which is the oldest", "its ward"]; a bare trailing "why" asks nothing new."""
+    out = []
+    for c in clauses:
+        m = re.match(r"^(which\s+(?:is|are)\s+(?:the\s+)?(?:oldest|newest|latest|earliest|first|last)\b.*?)\s+and\s+((?:its|their)\s+.+)$",
+                     c.strip(), re.IGNORECASE)
+        out += [m.group(1), m.group(2)] if m else [c]
+    if len(out) > 1 and re.fullmatch(r"(?:and\s+)?why\??", out[-1].strip(), re.IGNORECASE):
+        out.pop()
+    return out
+
+
 async def _compound_followup(message, session_id, officer, db, chat_history):
     """Apply several follow-up operations said in one message, in order. None when the message is not one."""
     text = (message or "").strip()
@@ -959,6 +973,7 @@ async def _compound_followup(message, session_id, officer, db, chat_history):
     if not (4 <= len(text.split()) <= 40) or re.search(r"\d{4}/\d{3,4}/\d{1,3}/\d+.*\band\b.*\d{4}/\d{3,4}/", text):
         return None
     clauses = _split_compound(_fragment_typo_fix(text) or text)
+    clauses = _split_pick_clauses(clauses)
     _neg_ex, _neg_rest = _neg_scope.parse(_fragment_typo_fix(text) or text)
     if len(clauses) == 1 and sum(len(v) for v in _neg_ex.values()) >= 2 and not re.search(
             r"[A-Za-z]{3,}", re.sub(r"\b(?:and|or|nor|not|no|the|ones?|applications?|from|via|show|list|me|please|pls|only)\b", " ",
@@ -1158,6 +1173,7 @@ async def _number_turn(message, session_id, officer, db, chat_history):
     if not text or len(text.split()) > 14:
         return None
     text = _fragment_typo_fix(text) or text          # "how mny are aproved" counts like "how many are approved"
+    text = _negq.fix_slips(text) or text             # bare "by ward" -> a ward breakdown of the list on screen
     if _WHERE_FROM_RE.search(text):
         text = "count by channel"                     # "where are they from" / "where they r from" -> channel breakdown
     lang = detect_language(text)
@@ -1328,27 +1344,29 @@ async def process_chat(
         plan = _plan_requests(message)
         if plan and plan[0] == "multi" and len(plan[1]) >= 2:
             return await _answer_multi(plan, message, session_id, officer, db, chat_history)
-        _rc = await _merge_turn(message, session_id, officer, db, chat_history)
-        if _rc is None:
-            _rc = await _old_codes_turn(message, session_id, officer, db, chat_history)
-        if _rc is None:
-            _rc = await _record_field_turn(message, session_id, officer, db, chat_history)
-        if _rc is None:
-            _rc = await _recheck_turn(message, session_id, officer, db, chat_history)
-        if _rc is None:
-            _rc = await _compound_followup(message, session_id, officer, db, chat_history)
-        if _rc is None:
-            _rc = await _register_gap_turn(message, session_id, officer, db, chat_history)
-        if _rc is None:
-            _rc = await _howto_turn(message, session_id, officer, db, chat_history)
+        _rc = None
+        if not await _early_turn_yields_to_attachment(message, officer, session_id, db):
+            _rc = await _merge_turn(message, session_id, officer, db, chat_history)
             if _rc is None:
-                _rc = await _stage_def_turn(message, session_id, officer, db, chat_history)
+                _rc = await _old_codes_turn(message, session_id, officer, db, chat_history)
             if _rc is None:
-                _rc = await _calc_turn(message, session_id, officer, db, chat_history)
+                _rc = await _record_field_turn(message, session_id, officer, db, chat_history)
             if _rc is None:
-                _rc = await _stats_turn(message, session_id, officer, db, chat_history)
-        if _rc is None:
-            _rc = await _number_turn(message, session_id, officer, db, chat_history)
+                _rc = await _recheck_turn(message, session_id, officer, db, chat_history)
+            if _rc is None:
+                _rc = await _compound_followup(message, session_id, officer, db, chat_history)
+            if _rc is None:
+                _rc = await _register_gap_turn(message, session_id, officer, db, chat_history)
+            if _rc is None:
+                _rc = await _howto_turn(message, session_id, officer, db, chat_history)
+                if _rc is None:
+                    _rc = await _stage_def_turn(message, session_id, officer, db, chat_history)
+                if _rc is None:
+                    _rc = await _calc_turn(message, session_id, officer, db, chat_history)
+                if _rc is None:
+                    _rc = await _stats_turn(message, session_id, officer, db, chat_history)
+            if _rc is None:
+                _rc = await _number_turn(message, session_id, officer, db, chat_history)
         if _rc is not None:
             return _rc
         plan = _plan_requests(message)
@@ -1413,7 +1431,7 @@ async def _process_chat_impl(
         _SORT_RESET.set(False)
         # Slips in a follow-up-shaped fragment are corrected for every rule below;
         # the transcript still records what was typed.
-        _typo_fixed = _add_as_along(fctx.negation_normalise(_fragment_typo_fix(message)))
+        _typo_fixed = _add_as_along(fctx.negation_normalise(_fragment_typo_fix(_negq.fix_slips(message) or message)))
         if _typo_fixed != message:
             logger.info(f"Follow-up spelling corrected: '{message}' -> '{_typo_fixed}'")
             _RAW_BY_FIXED.set({_typo_fixed: message})
@@ -1496,6 +1514,15 @@ async def _process_chat_impl(
         # fixed fact (see CLAUDE.md's workflow chains), not something to
         # generate. Left to the LLM it invented a workflow that skipped the
         # SD step entirely and added an unstated "24 hour" SLA.
+        _src_msg = _negq.strip_db_source(message)
+        if _src_msg:
+            _original_message = message = _src_msg
+        _slip_msg = _negq.fix_slips(message)
+        if _slip_msg:
+            _original_message = message = _slip_msg
+        _expl_msg = _negq.explain_rewrite(message)
+        if _expl_msg:
+            _original_message = message = _expl_msg
         _wf_topic = _workflow_steps_topic(message, chat_history)
         # "ward"/"block" are glossary terms AND application fields -- "ward
         # enna" right after naming an application meant "what ward is IT in",
@@ -1771,6 +1798,9 @@ async def _process_chat_impl(
         if _noun_msg != _original_message:
             logger.info(f"Scope with no noun: '{_original_message}' -> '{_noun_msg}'")
             _original_message = message = _noun_msg
+        _expl_msg = _negq.explain_rewrite(_original_message)
+        if _expl_msg:
+            _original_message = message = _expl_msg
         _lit_msg = _unheld_qa.litigation(_original_message, chat_history) or _unheld_qa.where_is(_original_message, chat_history) or _unheld_qa.intent_alias(_original_message)
         if _lit_msg:
             _original_message = message = _lit_msg
@@ -2289,8 +2319,9 @@ async def _process_chat_impl(
                 response_time_ms=int((time.time() - start_time) * 1000),
                 officer_id=officer.officer_id if officer else None,
                 structured_context=(_followup_out_context(
-                    _scoped_sd, _followup_ctx, row_peek=getattr(_followup, "row_peek", False),
-                    last_peeked=getattr(_followup, "application_number", None))))
+                    _scoped_sd, _followup_ctx,
+                    row_peek=getattr(_followup, "row_peek", False) or bool(_superlative_pick(_original_message, _scoped_text)),
+                    last_peeked=getattr(_followup, "application_number", None) or _superlative_pick(_original_message, _scoped_text))))
             return {
                 "response": _scoped_text,
                 "language": language,
@@ -2811,26 +2842,26 @@ async def _process_chat_impl(
                 db=db, officer=officer, session_id=session_id,
                 message=attachment_qa.drop_appended_numbers(message, _RAW_MESSAGE.get()), intent=intent, language=language)
         if _att_plan is not None:
-            if _att_plan.prompt:
-                res_txt = await _cb().call_llama(_att_plan.prompt)
-                if _att_plan.retry_prompt and attachment_qa.is_refusal(res_txt):
-                    res_txt = await _cb().call_llama(_att_plan.retry_prompt)
-            else:
-                res_txt = _att_plan.text
+            res_txt, _att_cov = await attachment_qa.execute_plan(
+                _att_plan, message=message, language=language,
+            )
             # Leave a focus behind only when this turn resolved to exactly one
             # document -- the same "never infer when more than one referent
             # fits" rule the application follow-ups already use. A pronoun
             # follow-up with several files active reads this back in
             # attachment_qa._last_focused_document instead of re-asking which
             # file every single turn.
+            _att_extra = dict(_att_plan.extra or {})
+            if _att_cov:
+                _att_extra["coverage"] = _att_cov
             _att_ctx = {
                 "entity": "attachment",
                 "document_ids": _att_plan.document_ids or [],
                 "sources": _att_plan.sources or [],
                 "attachment_kind": _att_plan.kind,
-                "is_refusal": (_att_plan.kind == attachment_qa.KIND_REFUSAL),
+                "is_refusal": (_att_plan.kind == attachment_qa.KIND_REFUSAL or (_att_cov or {}).get("status") == "missing_info"),
                 "prior_question": message,
-                **(_att_plan.extra or {}),
+                **_att_extra,
             }
             await _cb().save_chat_messages(
                 db=db, session_id=session_id, user_message=_original_message,
@@ -2851,6 +2882,7 @@ async def _process_chat_impl(
                 "attachment_kind": _att_plan.kind,
                 "citations": _att_plan.citations,
                 "document_ids": _att_plan.document_ids,
+                "coverage": _att_cov,
             }
 
         if _att_plan is None and not _contentless_message(_original_message) and attachment_qa.is_negative_correction(_original_message):
@@ -3335,11 +3367,15 @@ async def _process_chat_impl(
                 db=db, officer=officer, session_id=session_id,
                 message=message, language=language)
             if _att_fallback is not None:
-                res_txt = (await _cb().call_llama(_att_fallback.prompt)
-                          if _att_fallback.prompt else _att_fallback.text)
+                res_txt, _fb_cov = await attachment_qa.execute_plan(
+                    _att_fallback, message=message, language=language,
+                )
                 logger.info("Application gate deferred to the one open attachment")
+                _fb_extra = dict(_att_fallback.extra or {})
+                if _fb_cov:
+                    _fb_extra["coverage"] = _fb_cov
                 _att_ctx = ({"entity": "attachment", "document_ids": _att_fallback.document_ids,
-                            **(_att_fallback.extra or {})}
+                            **_fb_extra}
                            if len(_att_fallback.document_ids or []) == 1 else None)
                 await _cb().save_chat_messages(
                     db=db, session_id=session_id, user_message=_original_message,
@@ -3360,6 +3396,7 @@ async def _process_chat_impl(
                     "attachment_kind": _att_fallback.kind,
                     "citations": _att_fallback.citations,
                     "document_ids": _att_fallback.document_ids,
+                    "coverage": _fb_cov,
                 }
         # A reasoning question about a register-only application (0158 ...)
         # must still reach `_early_subdivision_answer`'s evidence-grounded
@@ -3829,7 +3866,7 @@ async def _process_chat_impl(
                     _summaries = []
                     for _d in _found:
                         _an = _d.get("application_number", "N/A")
-                        _st = (_d.get("status") or "N/A").capitalize()
+                        _st = (_d.get("status") or "N/A").replace("_", " ").title()
                         _sg = _d.get("stage", "N/A")
                         _summaries.append(f"{_an} (Status: {_st}, Stage: {_sg})")
                     response_text = f"Here are the details for {len(_found)} application(s): {'; '.join(_summaries)}."
@@ -3869,7 +3906,7 @@ async def _process_chat_impl(
             else:
                 app_no_d = structured_data.get("application_number", "N/A")
                 app_type_d = structured_data.get("type", "N/A")
-                status_d = (structured_data.get("status") or "N/A").capitalize()
+                status_d = (structured_data.get("status") or "N/A").replace("_", " ").title()
                 stage_d = structured_data.get("stage", "N/A")
                 applicant_d = structured_data.get("applicant_name") or "N/A"
                 survey_d = structured_data.get("survey_no", "N/A")
@@ -4504,31 +4541,34 @@ async def process_chat_stream(
         plan = _plan_requests(message)
         import json as _json_plan
         _bp = _big_plan(message)
+        _skip_early = await _early_turn_yields_to_attachment(message, officer, session_id, db)
         if _bp:
             res = await _answer_big(_bp, message, session_id, officer, db, chat_history)
         elif plan and plan[0] == "multi" and len(plan[1]) >= 2:
             res = await _answer_multi(plan, message, session_id, officer, db, chat_history)
+        elif _skip_early:
+            res = None
         else:
             res = await _merge_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _old_codes_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _record_field_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _recheck_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _compound_followup(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _register_gap_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _howto_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _stage_def_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _calc_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _stats_turn(message, session_id, officer, db, chat_history)
-        if res is None:
+        if res is None and not _skip_early:
             res = await _number_turn(message, session_id, officer, db, chat_history)
         if res is None and plan:
             res = await _answer_multi(plan, message, session_id, officer, db, chat_history)
@@ -4589,7 +4629,7 @@ async def _process_chat_stream_impl(
         _SORT_RESET.set(False)
         # Slips in a follow-up-shaped fragment are corrected for every rule below;
         # the transcript still records what was typed.
-        _typo_fixed = _add_as_along(fctx.negation_normalise(_fragment_typo_fix(message)))
+        _typo_fixed = _add_as_along(fctx.negation_normalise(_fragment_typo_fix(_negq.fix_slips(message) or message)))
         if _typo_fixed != message:
             logger.info(f"Follow-up spelling corrected: '{message}' -> '{_typo_fixed}'")
             _RAW_BY_FIXED.set({_typo_fixed: message})
@@ -4660,6 +4700,15 @@ async def _process_chat_stream_impl(
 
         # Step 1b3: ISD/NISD workflow-steps -- see the same step in
         # process_chat for why this is answered deterministically.
+        _src_msg = _negq.strip_db_source(message)
+        if _src_msg:
+            _original_message = message = _src_msg
+        _slip_msg = _negq.fix_slips(message)
+        if _slip_msg:
+            _original_message = message = _slip_msg
+        _expl_msg = _negq.explain_rewrite(message)
+        if _expl_msg:
+            _original_message = message = _expl_msg
         _wf_topic = _workflow_steps_topic(message, chat_history)
         if _wf_topic in ("GLOSS:ward", "GLOSS:block", "GLOSS:wards", "GLOSS:blocks"):
             _stand_aside = _recent_app_number_in_history(chat_history)
@@ -4888,6 +4937,9 @@ async def _process_chat_stream_impl(
         if _noun_msg != _original_message:
             logger.info(f"Scope with no noun: '{_original_message}' -> '{_noun_msg}'")
             _original_message = message = _noun_msg
+        _expl_msg = _negq.explain_rewrite(_original_message)
+        if _expl_msg:
+            _original_message = message = _expl_msg
         _lit_msg = _unheld_qa.litigation(_original_message, chat_history) or _unheld_qa.where_is(_original_message, chat_history) or _unheld_qa.intent_alias(_original_message)
         if _lit_msg:
             _original_message = message = _lit_msg
@@ -5308,8 +5360,9 @@ async def _process_chat_stream_impl(
                 response_time_ms=int((time.time() - start_time) * 1000),
                 officer_id=officer.officer_id if officer else None,
                 structured_context=(_followup_out_context(
-                    _scoped_sd, _followup_ctx, row_peek=getattr(_followup, "row_peek", False),
-                    last_peeked=getattr(_followup, "application_number", None))))
+                    _scoped_sd, _followup_ctx,
+                    row_peek=getattr(_followup, "row_peek", False) or bool(_superlative_pick(_original_message, _scoped_text)),
+                    last_peeked=getattr(_followup, "application_number", None) or _superlative_pick(_original_message, _scoped_text))))
             yield b"data: [DONE]\n\n"
             return
         # The legacy list re-scope turned "what about the third" (after a field-visit
@@ -5707,34 +5760,27 @@ async def _process_chat_stream_impl(
                 message=attachment_qa.drop_appended_numbers(message, _RAW_MESSAGE.get()), intent=intent, language=language)
         if _att_plan is not None:
             import json as _json_upl
-            _acc = ""
-            if _att_plan.prompt:
-                _sent = 0
-                async for _chunk in call_llama_stream(_att_plan.prompt):
-                    _acc += _chunk
-                    # Hold back while the text could still be the refusal, so a
-                    # recovery retry can replace it before the officer sees it.
-                    if (_att_plan.retry_prompt and _sent == 0
-                            and attachment_qa.REFUSAL_EN.startswith(_acc.strip())):
-                        continue
-                    yield f"data: {_json_upl.dumps({'content': _acc[_sent:]})}\n\n".encode('utf-8')
-                    _sent = len(_acc)
-                if _att_plan.retry_prompt and attachment_qa.is_refusal(_acc):
-                    _acc = await _cb().call_llama(_att_plan.retry_prompt)
-                    _sent = 0
-                if _sent < len(_acc):
-                    yield f"data: {_json_upl.dumps({'content': _acc[_sent:]})}\n\n".encode('utf-8')
-            else:
-                _acc = _att_plan.text
-                yield f"data: {_json_upl.dumps({'content': _acc})}\n\n".encode('utf-8')
+            _exec_out: Dict[str, Any] = {}
+            async for _piece in attachment_qa.execute_plan_stream(
+                _att_plan, message=message, language=language, result_out=_exec_out
+            ):
+                if _piece:
+                    yield f"data: {_json_upl.dumps({'content': _piece})}\n\n".encode('utf-8')
+            _acc = _exec_out.get("text", "")
+            _att_cov = _exec_out.get("coverage") or {}
+            if _att_cov:
+                yield f"data: {_json_upl.dumps({'coverage': _att_cov, 'partial': _att_cov.get('status') == 'partial_truncated'})}\n\n".encode('utf-8')
+            _att_extra = dict(_att_plan.extra or {})
+            if _att_cov:
+                _att_extra["coverage"] = _att_cov
             _att_ctx = {
                 "entity": "attachment",
                 "document_ids": _att_plan.document_ids or [],
                 "sources": _att_plan.sources or [],
                 "attachment_kind": _att_plan.kind,
-                "is_refusal": (_att_plan.kind == attachment_qa.KIND_REFUSAL),
+                "is_refusal": (_att_plan.kind == attachment_qa.KIND_REFUSAL or _att_cov.get("status") == "missing_info"),
                 "prior_question": message,
-                **(_att_plan.extra or {}),
+                **_att_extra,
             }
             await _cb().save_chat_messages(
                 db=db, session_id=session_id, user_message=_original_message,
@@ -6080,13 +6126,23 @@ async def _process_chat_stream_impl(
                 message=message, language=language)
             if _att_fallback is not None:
                 import json as _json_attfb
-                res_txt = (await _cb().call_llama(_att_fallback.prompt)
-                          if _att_fallback.prompt else _att_fallback.text)
+                _fb_out: Dict[str, Any] = {}
+                async for _piece in attachment_qa.execute_plan_stream(
+                    _att_fallback, message=message, language=language, result_out=_fb_out
+                ):
+                    if _piece:
+                        yield f"data: {_json_attfb.dumps({'content': _piece})}\n\n".encode('utf-8')
+                res_txt = _fb_out.get("text", "")
+                _fb_cov = _fb_out.get("coverage") or {}
+                if _fb_cov:
+                    yield f"data: {_json_attfb.dumps({'coverage': _fb_cov, 'partial': _fb_cov.get('status') == 'partial_truncated'})}\n\n".encode('utf-8')
                 logger.info("Application gate deferred to the one open attachment (stream)")
+                _fb_extra = dict(_att_fallback.extra or {})
+                if _fb_cov:
+                    _fb_extra["coverage"] = _fb_cov
                 _att_ctx = ({"entity": "attachment", "document_ids": _att_fallback.document_ids,
-                            **(_att_fallback.extra or {})}
+                            **_fb_extra}
                            if len(_att_fallback.document_ids or []) == 1 else None)
-                yield f"data: {_json_attfb.dumps({'content': res_txt})}\n\n".encode('utf-8')
                 await _cb().save_chat_messages(
                     db=db, session_id=session_id, user_message=_original_message,
                     assistant_message=res_txt, language=language,
@@ -6094,7 +6150,6 @@ async def _process_chat_stream_impl(
                     officer_id=officer.officer_id if officer else None,
                     structured_context=_att_ctx
                 )
-                yield b"data: [DONE]\n\n"
                 return
         # See the non-streaming twin of this override above
         # (`_process_chat_impl`) for the reasoning: a register-only
@@ -7020,7 +7075,7 @@ async def _process_chat_stream_impl(
                     # CAN Number
                     "can number": ("can_number", "CAN Number"),
                     "can_number": ("can_number", "CAN Number"),
-                    "can": ("can_number", "CAN Number"),
+                    # bare "can" is the modal verb ("Can you explain..."); "can number" above is the lookup
                     "can எண்": ("can_number", "CAN Number"),
                     # Patta Number
                     "patta number": ("patta_number", "Patta Number"),
@@ -7686,7 +7741,7 @@ async def _process_chat_stream_impl(
                     _summaries = []
                     for _d in _found:
                         _an = _d.get("application_number", "N/A")
-                        _st = (_d.get("status") or "N/A").capitalize()
+                        _st = (_d.get("status") or "N/A").replace("_", " ").title()
                         _sg = _d.get("stage", "N/A")
                         _summaries.append(f"{_an} (Status: {_st}, Stage: {_sg})")
                     chunk = f"Here are the details for {len(_found)} application(s): {'; '.join(_summaries)}."
@@ -7722,7 +7777,7 @@ async def _process_chat_stream_impl(
             else:
                 app_no = structured_data.get("application_number", "N/A")
                 app_type = structured_data.get("type", "N/A")
-                status = structured_data.get("status", "N/A").capitalize()
+                status = structured_data.get("status", "N/A").replace("_", " ").title()
                 stage = structured_data.get("stage", "N/A")
                 applicant = structured_data.get("applicant_name") or "N/A"
                 survey = structured_data.get("survey_no", "N/A")
