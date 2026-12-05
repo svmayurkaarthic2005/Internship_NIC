@@ -1,0 +1,273 @@
+{
+  "base": "http://127.0.0.1:8001",
+  "formats": {
+    "txt": {
+      "upload": {
+        "status": 200,
+        "ms": 1206,
+        "message": "\"resume_kavya.txt\" attached (2830 characters). 1 file(s) attached this session — ask your question about them now.",
+        "data": {
+          "supported": true,
+          "document_id": "ccc9abae-9e2c-46fc-a0fb-c9e7ae4b0d7e",
+          "filename": "resume_kavya.txt",
+          "extraction_status": "ok",
+          "chars": 2830,
+          "pages": null,
+          "chunks": 4,
+          "csv_rows": null,
+          "truncated": false,
+          "ocr_pages": [],
+          "failed_ocr_pages": [],
+          "expires_at": "2026-11-28T11:57:22.925769+00:00",
+          "attached_files": [
+            "resume_kavya.txt"
+          ],
+          "attached_count": 1,
+          "max_files": 5,
+          "retired_files": []
+        }
+      },
+      "screenshot": [],
+      "seven_chat": [
+        {
+          "q": "Describe the first project.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 38293,
+          "projects_named": 1,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The first project mentioned in the evidence is \"Smart Irrigation Scheduler (2023)\"."
+        },
+        {
+          "q": "Which projects involved Python?",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 39463,
+          "projects_named": 3,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the following projects as involving Python: 1. Smart Irrigation Scheduler (2023) 2. Public Transport Delay Predictor (2019) 3. Volunteer Shift Planner (2018) These three projects are the only ones in the evidence that mention Python as a technology used."
+        },
+        {
+          "q": "Summarize her project experience.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 79558,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the following projects as part of her experience: 1. Smart Irrigation Scheduler (2023) - she was the lead developer 2. Hospital Bed Availability Dashboard (2021) - not mentioned 3. Land Records Digitisation Pipeline (2020) - not mentioned 4. Public Transport Delay Predictor (2019) - she was the lead developer 5. Volunteer Shift Planner (2018) - she was the lead developer She has 3 years of experience as a lead developer, and 2 years of experience as a software engineer."
+        }
+      ],
+      "seven_stream": [
+        {
+          "q": "Describe the first project.",
+          "stream": true,
+          "intent": null,
+          "ms": 20975,
+          "projects_named": 1,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The first project is Smart Irrigation Scheduler (2023)."
+        },
+        {
+          "q": "Which projects involved Python?",
+          "stream": true,
+          "intent": null,
+          "ms": 37584,
+          "projects_named": 3,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the following projects as involving Python: 1. Smart Irrigation Scheduler (2023) 2. Public Transport Delay Predictor (2019) 3. Volunteer Shift Planner (2018) These three projects are the only ones in the evidence that mention Python as a technology used."
+        },
+        {
+          "q": "Summarize her project experience.",
+          "stream": true,
+          "intent": null,
+          "ms": 57873,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the following projects as part of her experience: 1. Smart Irrigation Scheduler (2023) 2. Hospital Bed Availability Dashboard (2021) 3. Land Records Digitisation Pipeline (2020) 4. Public Transport Delay Predictor (2019) 5. Volunteer Shift Planner (2018) These five projects are the only ones in the evidence that describe her work experience."
+        }
+      ],
+      "chain": [
+        {
+          "q": "List her projects.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 18285,
+          "projects_named": 0,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists 5 projects, each with a name, description, and technologies used."
+        },
+        {
+          "q": "Tell me more about the second one.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 48638,
+          "projects_named": 1,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The second project listed is the Hospital Bed Availability Dashboard (2021). According to the evidence, it is a live dashboard showing free beds across district hospitals, refreshed every five minutes from hospital admission systems. The technologies used for this project are React, TypeScript, Node.js, and Redis."
+        },
+        {
+          "q": "Which technologies did she use?",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 73049,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the technologies used for each project as follows: 1. Smart Irrigation Scheduler (2023): Python, FastAPI, PostgreSQL, MQTT 2. Hospital Bed Availability Dashboard (2021): React, TypeScript, Node.js, Redis 3. Land Records Digitisation Pipeline (2020): Python, Tesseract OCR, Apache Kafka, Elasticsearch 4. Public Transport Delay Predictor (2019): Python, scikit-learn, Docker 5. Volunteer Shift Planner (2018): Django, SQLite, Twilio The technologies used for each project are listed separately, so there is no single list of all the technologies used by Kavya Ramesh."
+        },
+        {
+          "q": "Summarize all her projects.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 65040,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the technologies used for each project as follows: 1. Smart Irrigation Scheduler (2023): Python, FastAPI, PostgreSQL, MQTT 2. Hospital Bed Availability Dashboard (2021): React, TypeScript, Node.js, Redis 3. Land Records Digitisation Pipeline (2020): Python, Tesseract OCR, Apache Kafka, Elasticsearch 4. Public Transport Delay Predictor (2019): Python, scikit-learn, Docker 5. Volunteer Shift Planner (2018): Django, SQLite, Twilio There is no single list of all the technologies used by Kavya Ramesh, so the answer is the list of all the technologies used by each project."
+        }
+      ]
+    },
+    "docx": {
+      "upload": {
+        "status": 200,
+        "ms": 3709,
+        "message": "\"resume_kavya.docx\" attached (2820 characters). 1 file(s) attached this session — ask your question about them now.",
+        "data": {
+          "supported": true,
+          "document_id": "481c22b4-ade1-498a-8d42-aa026aad9eda",
+          "filename": "resume_kavya.docx",
+          "extraction_status": "ok",
+          "chars": 2820,
+          "pages": 2,
+          "chunks": 3,
+          "csv_rows": null,
+          "truncated": false,
+          "ocr_pages": [],
+          "failed_ocr_pages": [],
+          "expires_at": "2026-11-28T12:05:30.473693+00:00",
+          "attached_files": [
+            "resume_kavya.docx"
+          ],
+          "attached_count": 1,
+          "max_files": 5,
+          "retired_files": []
+        }
+      },
+      "screenshot": [],
+      "seven_chat": [
+        {
+          "q": "Describe the first project.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 17103,
+          "projects_named": 1,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The first project mentioned in the evidence is \"Smart Irrigation Scheduler (2023)\"."
+        },
+        {
+          "q": "Which projects involved Python?",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 37340,
+          "projects_named": 3,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the following projects as involving Python: 1. Smart Irrigation Scheduler (2023) — Python is listed as one of the technologies used. 2. Public Transport Delay Predictor (2019) — Python is listed as one of the technologies used. 3. Volunteer Shift Planner (2018) — Python is listed as one of the technologies used. All three projects are mentioned in the \"PROJECTS\" section of the evidence."
+        },
+        {
+          "q": "Summarize her project experience.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 70024,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the following projects as part of her experience: 1. Smart Irrigation Scheduler (2023) — Python is listed as one of the technologies used. 2. Hospital Bed Availability Dashboard (2021) — React, TypeScript, Node.js, Redis. 3. Land Records Digitisation Pipeline (2020) — Python, Tesseract OCR, Apache Kafka, Elasticsearch. 4. Public Transport Delay Predictor (2019) — Python, scikit-learn, Docker. 5. Volunteer Shift Planner (2018) — Django, SQLite, Twilio. All five projects are mentioned in the \"PROJECTS\" section of the evidence."
+        }
+      ],
+      "seven_stream": [
+        {
+          "q": "Describe the first project.",
+          "stream": true,
+          "intent": null,
+          "ms": 15923,
+          "projects_named": 1,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The first project is Smart Irrigation Scheduler (2023)."
+        },
+        {
+          "q": "Which projects involved Python?",
+          "stream": true,
+          "intent": null,
+          "ms": 29663,
+          "projects_named": 3,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the following projects as involving Python: 1. Smart Irrigation Scheduler (2023) 2. Public Transport Delay Predictor (2019) 3. Volunteer Shift Planner (2018) These three projects are the only ones in the list that mention Python as a technology used."
+        },
+        {
+          "q": "Summarize her project experience.",
+          "stream": true,
+          "intent": null,
+          "ms": 67138,
+          "projects_named": 4,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the following projects as part of her experience: 1. Smart Irrigation Scheduler (2023) - she was the lead developer and the project used Python. 2. Public Transport Delay Predictor (2019) - she was a software engineer on the project and it used Python. 3. Land Records Digitisation Pipeline (2020) - she was a software engineer on the project and it used Python. 4. Volunteer Shift Planner (2018) - she was a software engineer on the project and it used Django, not Python. These four projects are the only ones in the list that mention her as a participant."
+        }
+      ],
+      "chain": [
+        {
+          "q": "List her projects.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 21042,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists 5 projects: Smart Irrigation Scheduler, Hospital Bed Availability Dashboard, Land Records Digitisation Pipeline, Public Transport Delay Predictor, and Volunteer Shift Planner."
+        },
+        {
+          "q": "Tell me more about the second one.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 32208,
+          "projects_named": 1,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The second project listed is the Hospital Bed Availability Dashboard."
+        },
+        {
+          "q": "Which technologies did she use?",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 69328,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the technologies used for each project as follows: 1. Smart Irrigation Scheduler (2023): Python, FastAPI, PostgreSQL, MQTT 2. Hospital Bed Availability Dashboard (2021): React, TypeScript, Node.js, Redis 3. Land Records Digitisation Pipeline (2020): Python, Tesseract OCR, Apache Kafka, Elasticsearch 4. Public Transport Delay Predictor (2019): Python, scikit-learn, Docker 5. Volunteer Shift Planner (2018): Django, SQLite, Twilio The technologies used by Kavya Ramesh in her projects are Python, FastAPI, PostgreSQL, MQTT, React, TypeScript, Node.js, Redis, Tesseract OCR, Apache Kafka, Elasticsearch, scikit-learn, Docker, Django, SQLite, and Twilio."
+        },
+        {
+          "q": "Summarize all her projects.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 71657,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists the technologies used for each project as follows: 1. Smart Irrigation Scheduler (2023): Python, FastAPI, PostgreSQL, MQTT 2. Hospital Bed Availability Dashboard (2021): React, TypeScript, Node.js, Redis 3. Land Records Digitisation Pipeline (2020): Python, Tesseract OCR, Apache Kafka, Elasticsearch 4. Public Transport Delay Predictor (2019): Python, scikit-learn, Docker 5. Volunteer Shift Planner (2018): Django, SQLite, Twilio The technologies used by Kavya Ramesh in her projects are Python, FastAPI, PostgreSQL, MQTT, React, TypeScript, Node.js, Redis, Tesseract OCR, Apache Kafka, Elasticsearch, scikit-learn, Docker, Django, SQLite, and Twilio."
+        }
+      ]
+    }
+  }
+}

@@ -596,6 +596,10 @@ _UNTRACKED_PARCEL_FIELDS = [
 def _asked_untracked_parcel_field(message_lower: str) -> Optional[str]:
     """The `uareg` column a pointed survey question is about,
     when it is one the ORM projection drops. None otherwise."""
+    # "Street and Door Number Modification" is a service's official name, not a question about a door number
+    from backend.utils.helpers import SIS_URBAN_SERVICES
+    if any(str(v["name"]).lower() in message_lower for v in SIS_URBAN_SERVICES.values()):
+        return None
     for key, _label, cues in _UNTRACKED_PARCEL_FIELDS:
         if any(c in message_lower for c in cues):
             return key
@@ -1819,7 +1823,7 @@ def _render_submission_channel_answer(structured_data: dict, language: str,
             "message",
             "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும்." if is_tamil else
             "Please specify which application you're asking about. "
-            "For example: 2026/0154/28/NNNNNN")
+            "For example: 2026/0154/02/NNNNNN")
 
     app_no = structured_data.get("application_number") or "N/A"
     channel = structured_data.get("submission_channel")

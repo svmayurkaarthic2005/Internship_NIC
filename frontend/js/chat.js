@@ -1350,7 +1350,8 @@ function _formatBotMessageRaw(text) {
  * Returns null when the text is not that shape.
  */
 function plainToCard(text) {
-    const lines = text.split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim());
+    // the comparison answer marks labels with **bold**; a card draws its own emphasis, so the markers are dropped
+    const lines = text.replace(/\*\*/g, '').split('\n').map(l => l.replace(/\s+$/, '')).filter(l => l.trim());
     if (lines.length < 3) return null;
     // Document Q&A / markdown-headed / page-structured replies belong in prose/lists,
     // never coerced into a database FIELD | DETAILS ("N records") card.
@@ -2117,7 +2118,13 @@ async function uploadFile(file) {
     if (body && body.data && body.data.supported === false) {
         showToast('This file type is not supported yet', 'info');
     } else {
-        showToast('File attached', 'success');
+        // Extraction succeeded; vector indexing is a separate background step and never makes the upload "fail".
+        const idx = body && body.data && body.data.indexing;
+        showToast(idx && (idx.state === 'pending' || idx.state === 'partial' || idx.state === 'in_progress')
+            ? 'File attached - text ready, search indexing in background' : 'File attached', 'success');
+        if (idx && (idx.state === 'pending' || idx.state === 'partial' || idx.state === 'in_progress')) {
+            pollIndexing(body.data.document_id);
+        }
     }
     refreshAttachmentsPanel();
     return body;
@@ -2130,6 +2137,42 @@ async function uploadFile(file) {
 // as proof a document is still queryable when the server may have already
 // expired, retired or deleted it.
 // ─────────────────────────────────────────────────────────────────────────
+
+// Indexing-status polling: bounded (3 s, then 8 s; at most ~3 min), read-only (the status endpoint never starts
+// embedding), and stopped on completion / permanent failure / 404 (deleted or expired) / leaving the session.
+const INDEXING_LABEL = {
+    pending: 'Indexing pending', in_progress: 'Indexing...', partial: 'Indexing partly done',
+    indexed: 'Indexed', failed: 'Indexing failed (text still readable)', disabled: 'Keyword search only',
+};
+const INDEXING_TERMINAL = ['indexed', 'failed', 'disabled', 'not_applicable'];
+const _indexingPolls = {};
+
+function pollIndexing(documentId) {
+    const sid = currentSessionId;
+    if (!sid || _indexingPolls[documentId]) return;
+    let tries = 0;
+    _indexingPolls[documentId] = true;
+    const stop = () => { delete _indexingPolls[documentId]; refreshAttachmentsPanel(); };
+    const tick = async () => {
+        if (currentSessionId !== sid || tries++ >= 40) return stop();
+        try {
+            const r = await fetch(`${API_BASE_URL}/api/v1/chat/sessions/${sid}/attachments/${documentId}/indexing`,
+                                  { credentials: 'include', headers: _authHeaders() });
+            if (r.status === 404) return stop();
+            const st = r.ok ? (((await r.json()).data || {}).indexing || {}).state : null;
+            if (st && INDEXING_TERMINAL.indexOf(st) !== -1) {
+                if (st === 'indexed') showToast('Search indexing finished', 'success');
+                return stop();
+            }
+            refreshAttachmentsPanel();
+        } catch (e) { /* transient network error: keep trying within the bound */ }
+        _indexingPolls[documentId] = setTimeout(tick, tries < 10 ? 3000 : 8000);
+    };
+    _indexingPolls[documentId] = setTimeout(tick, 3000);
+}
+window.addEventListener('pagehide', () => {
+    Object.keys(_indexingPolls).forEach(k => { clearTimeout(_indexingPolls[k]); delete _indexingPolls[k]; });
+});
 
 const ATTACHMENT_LIFECYCLE_LABEL = {
     active: 'Active',
@@ -2227,6 +2270,8 @@ function _renderAttachmentCard(doc) {
                 </div>
                 <span class="attachment-status-pill ${statusClass}">${escapeHtml(statusLabel)}</span>
             </div>
+            ${doc.indexing && doc.indexing.state && doc.indexing.state !== 'indexed' && doc.indexing.state !== 'not_applicable'
+                ? `<div class="attachment-card-meta attachment-indexing-${escapeHtml(doc.indexing.state)}">${escapeHtml(INDEXING_LABEL[doc.indexing.state] || doc.indexing.state)}</div>` : ''}
             ${doc.status_detail ? `<div class="attachment-card-warning">${escapeHtml(doc.status_detail)}</div>` : ''}
             <div class="attachment-card-meta">
                 ${doc.chars != null ? `${doc.chars.toLocaleString()} chars` : ''}
@@ -2267,6 +2312,13 @@ async function refreshAttachmentsPanel() {
     }
     if (countEl) {
         countEl.textContent = maxFiles ? `${activeCount} / ${maxFiles} active` : '';
+    }
+    // P3.7.1: with a file attached the box also takes questions about it.
+    const inputEl = document.getElementById('messageInput');
+    if (inputEl) {
+        inputEl.placeholder = activeCount > 0
+            ? 'Ask about applications or the attached document...'
+            : 'Ask about applications...';
     }
     if (!docs.length) {
         body.innerHTML = `<p class="attachments-panel-empty">No files attached in this session yet.</p>`;

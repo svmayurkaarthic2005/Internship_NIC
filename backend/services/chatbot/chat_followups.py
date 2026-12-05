@@ -107,6 +107,7 @@ from backend.services.postgres import (
     get_officer_workload,
     get_officer_workload_applications,
     get_application_detail,
+    get_application_detail_or_register,
     get_survey_detail,
     get_survey_owners,
     get_unscheduled_visits,
@@ -642,7 +643,7 @@ async def _expand_listed_details(db, session_id, chat_history, message, officer)
     if len(shown) == 1:
         return None, shown[0]
 
-    details = [await get_application_detail(db, an, officer=officer) for an in shown]
+    details = [await get_application_detail_or_register(db, an, officer=officer) for an in shown]
     
     # Isolate applicant-specific fields if requested
     msg_lower = (message or "").lower()
@@ -2400,7 +2401,8 @@ def _followup_is_self_contained(message: str) -> bool:
     if len(_lw.split()) >= 4 and re.match(
             r"(?:explain|describe|define|elaborate|why|how\s+(?:do|does|can|to|should)|"
             r"what\s+is\s+the\s+difference)\b", _lw) \
-            and not re.match(r"why\s+(?:is|was|has)\s+(?:it|this|that)\b", _lw):
+            and not re.match(r"why\s+(?:is|was|has)\s+(?:it|this|that)\b", _lw) \
+            and not fctx._PAIR_DIFFERENCE_RE.search(_lw):   # "difference in their stages" = the pair in view
         return True
     # A general-rule question about the survey/sub-division SYSTEM, not a
     # data follow-up -- "how many sub-divisions already exist under A survey

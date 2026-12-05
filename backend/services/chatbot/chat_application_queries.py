@@ -196,9 +196,9 @@ _RAW_MESSAGE = contextvars.ContextVar("raw_message", default=None)
 # number. Substituting an arbitrary application here would answer a question the
 # officer never asked, so every such branch prompts instead.
 ASK_FOR_APP_NUMBER = {
-    "en": "Please specify the application number you are asking about — for example 2026/0154/28/NNNNNN.",
-    "ta": "எந்த விண்ணப்பம் என்பதைக் குறிப்பிடவும் — எடுத்துக்காட்டாக 2026/0154/28/NNNNNN.",
-    "tanglish": "எந்த விண்ணப்பம் என்பதைக் குறிப்பிடவும் — எடுத்துக்காட்டாக 2026/0154/28/NNNNNN.",
+    "en": "Please specify the application number you are asking about — for example 2026/0154/02/NNNNNN.",
+    "ta": "எந்த விண்ணப்பம் என்பதைக் குறிப்பிடவும் — எடுத்துக்காட்டாக 2026/0154/02/NNNNNN.",
+    "tanglish": "எந்த விண்ணப்பம் என்பதைக் குறிப்பிடவும் — எடுத்துக்காட்டாக 2026/0154/02/NNNNNN.",
 }
 
 # Deliberately loose — only consulted after _VALID_APP_NUMBER_RE has already
@@ -297,13 +297,13 @@ def build_invalid_app_number_message(token: str, language: str) -> str:
         return (
             f"நீங்கள் கொடுத்த விண்ணப்ப எண் **{token}** சரியான வடிவத்தில் இல்லை.\n\n"
             "சரியான வடிவம்:\n"
-            "  • YYYY/சேவைக்குறியீடு/மாவட்டக்குறியீடு/வரிசை எண் — எ.கா. 2026/0154/28/NNNNNN\n\n"
+            "  • YYYY/சேவைக்குறியீடு/மாவட்டக்குறியீடு/வரிசை எண் — எ.கா. 2026/0154/02/NNNNNN\n\n"
             "சரியான விண்ணப்ப எண்ணுடன் மீண்டும் கேட்கவும்."
         )
     return (
         f"The application number you entered — **{token}** — is not in a valid format.\n\n"
         "The valid application number format is:\n"
-        "  • YYYY/SERVICE_CODE/DISTRICT_CODE/SEQUENCE — e.g. 2026/0154/28/NNNNNN\n\n"
+        "  • YYYY/SERVICE_CODE/DISTRICT_CODE/SEQUENCE — e.g. 2026/0154/02/NNNNNN\n\n"
         "Please re-enter your question with a valid application number."
     )
 
@@ -2570,7 +2570,7 @@ async def _build_comparison(db, officer, message: str, is_tamil: bool = False) -
                 return {"application_number": number, "found": False}
             r = rows[0]
             return {"found": True, "application_number": r.get("application_number", number),
-                    "type": r.get("type"), "status": r.get("status"),
+                    "type": r.get("type"), "status": r.get("status"), "stage": r.get("stage"),
                     "submission_date": r.get("submission_date"), "decision_date": r.get("decision_date"),
                     "days_to_decide": r.get("days_to_decide"), "survey_no": r.get("survey_no"),
                     "ward_number": r.get("ward_number"), "submission_channel": r.get("submission_channel"),
@@ -2588,6 +2588,7 @@ async def _build_comparison(db, officer, message: str, is_tamil: bool = False) -
             "found": True,
             "application_number": detail.get("application_number", number),
             "type": detail.get("type"), "status": detail.get("status"),
+            "stage": detail.get("workflow_state") or detail.get("current_stage") or detail.get("stage"),
             "submission_date": detail.get("submission_date"),
             "decision_date": detail.get("decision_date"),
             "days_to_decide": days,
@@ -3593,7 +3594,12 @@ async def _register_listing(db, officer, message: str, session_id, chat_history,
     # code, not the 20 under 0158. Same carry-forward rule as ward/block
     # above: only when THIS message names no code of its own and the carried
     # context is itself a register-wide listing.
-    if not service_code and not excluded_service_code and _carried_code:
+    # A complete counting question ("How many applications came through CSC?") is a fresh question over
+    # the whole register, not a continuation: it must not inherit the previous list's service code
+    # (P3.8: it answered "20 ... under 0158" after "How many 0158 applications are there?").
+    _fresh_count = bool(re.match(r"\s*(?:how\s+many|what\s+is\s+the\s+(?:total|number)|count)\b", ml)) \
+        and not re.search(r"\b(?:of\s+(?:them|these|those)|them|these|those|same|above|among)\b", ml)
+    if not service_code and not excluded_service_code and _carried_code and not _fresh_count:
         service_code = _carried_code
 
     # Status. A named status always wins. With none named, a plain "show my

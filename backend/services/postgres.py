@@ -1965,6 +1965,26 @@ async def get_can_details(
         return {"found": False, "error": str(exc)}
 
 
+async def get_application_detail_or_register(db, application_number, officer=None):
+    """`get_application_detail`, falling back to the officer's register row when the number is a
+    non-ISD/NISD service code (`applications` holds only 0153/0154). Used where several numbers are
+    resolved in one turn, so a 0158 file is not reported as "does not exist" beside an ISD one. The
+    register row is re-read through `get_applications_by_numbers`, i.e. under the officer's jurisdiction."""
+    det = await get_application_detail(db, application_number, officer=officer)
+    if det and det.get("found", True):
+        return det
+    rows = ((await get_applications_by_numbers(db, officer, [application_number], include_rejected=True)) or {}).get("applications") or []
+    if not rows:
+        return det
+    r = rows[0]
+    return {"found": True, "register_only": True, "application_number": r.get("application_number") or application_number,
+            "status": r.get("status"), "stage": r.get("stage") or r.get("current_stage"),
+            "type": r.get("type") or r.get("service_name"), "service_code": r.get("service_code"),
+            "submission_date": r.get("submission_date"), "survey_no": r.get("survey_no") or r.get("raw_survey_no"),
+            "submission_channel": r.get("submission_channel"), "ward_number": r.get("ward_number"),
+            "block_number": r.get("block_number")}
+
+
 async def get_application_detail(
     db: AsyncSession,
     application_number: str,

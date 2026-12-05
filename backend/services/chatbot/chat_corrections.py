@@ -1813,6 +1813,13 @@ def _plan_requests(message: str):
         return None
     if len(words) < 6 or re.search(r"\d{4}/\d{3,4}/\d{1,3}/\d+.*\band\b.*\d{4}/\d{3,4}/", text):
         return None
+    # An official service name that itself contains "and" ("Street and Door Number Modification",
+    # 0162) is ONE thing: splitting it gave "what is Street" + "Door Number Modification 3", the second
+    # half then answered from whatever application the chat had last shown.
+    from backend.utils.helpers import SIS_URBAN_SERVICES
+    _low = text.lower()
+    if any(" and " in _n and _n in _low for _n in (str(v["name"]).lower() for v in SIS_URBAN_SERVICES.values())):
+        return None
     # "show only application number and subdivision number" is ONE per-row
     # column-selection request over the carried list -- `field_projections()`
     # already reads the whole message as such and `_process_chat_impl`'s own

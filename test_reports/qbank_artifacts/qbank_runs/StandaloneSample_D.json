@@ -1,0 +1,13 @@
+{
+  "chain": "StandaloneSample_D",
+  "session_id": "e1372450-5969-41b9-98d6-368659b0b94c",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "Are there applications where SIS recommended approval but a later desk recorded a rejection or a different recommendation? Compare the SIS and subsequent desk remarks without treating a recommendation as a final approval.",
+      "answer": "<div class='table-intro'>Found <strong>38</strong> application(s) — showing the last 1:</div><table class='data-table'><thead><tr><th>Application No.</th><th>Type</th><th>Survey No.</th><th>Sub-Divisions</th><th>Status</th><th>Stage</th><th>Submitted</th><th>Ward</th><th>Block</th></tr></thead><tbody><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0153/02/049763')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0153/02/049763</a></td><td>NISD</td><td>21</td><td>-</td><td>Approved</td><td>COMPLETED</td><td>2026-09-23</td><td>001</td><td>0007</td></tr></tbody></table>",
+      "latency_s": 0.55,
+      "http_status": 200
+    }
+  ]
+}

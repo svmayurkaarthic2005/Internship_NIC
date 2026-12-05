@@ -302,6 +302,10 @@ def _get_projected_application_columns(user_query: str):
     """
     uq = user_query.lower()
 
+    # "approved applications only" / "show only pending" narrow ROWS by status; they are not a request for
+    # just the application-number column (P3.8: it collapsed a register listing to the 17-row desk queue).
+    uq = re.sub(r'\bonly\s+(?=(?:approved|pending|rejected|completed|isd|nisd)\b)', ' ', uq)
+    uq = re.sub(r'\b(applications|apps)\s+only\b', r'\1', uq)
     # Strip conversational fillers that confuse field keyword extraction 
     # (e.g. "can you" matching the "can" column).
     uq = re.sub(r'\b(?:can|could|would|will)\s+(?:you|we|i|someone|anyone|u)\b', ' ', uq)

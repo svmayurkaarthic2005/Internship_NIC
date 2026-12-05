@@ -110,11 +110,12 @@ async def lifespan(app: FastAPI):
     # fallback, so that officer's turn paid for embedding ~55 prototypes AND
     # negatives on top of their own query (3-16s the first time). Embedding them
     # here means the first real request never pays that cost.
+    # Not awaited (P3.6.3): a cold Ollama must not hold up start-up, and a request that arrives
+    # first simply joins this one shared build or abstains. The router is optional.
     try:
-        import asyncio as _asyncio
         from backend.services.chatbot import semantic_intent
-        await _asyncio.to_thread(semantic_intent._build)
-        print("   ✅ Semantic intent prototypes warmed up")
+        semantic_intent.warm_up()
+        print("   ✅ Semantic intent prototype warm-up started (background)")
     except Exception as e:
         print(f"   ⚠️  Semantic intent warm-up warning: {e}")
 
@@ -153,6 +154,11 @@ async def lifespan(app: FastAPI):
         _sweep_task.cancel()
     from backend.routers.chat import _extraction_executor
     _extraction_executor.shutdown(wait=False, cancel_futures=True)
+    try:
+        from backend.services.chatbot import semantic_intent
+        await semantic_intent.shutdown()
+    except Exception:
+        pass
     await engine.dispose()
     print("   ✅ Database connections closed")
     print("=" * 60)

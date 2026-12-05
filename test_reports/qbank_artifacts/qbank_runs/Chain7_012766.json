@@ -1,0 +1,41 @@
+{
+  "chain": "Chain7_012766",
+  "session_id": "bae541bf-5732-497a-bf66-e8453109964a",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "Please examine 2026/0154/02/012766. This one appears to have reached Order Generated, but I want to understand what happened to its original survey 76, old patta 3908 and the two temporary subdivisions. Identify the new subdivision numbers, corresponding new patta numbers, adopted areas and owner records. Present each proposed subdivision separately and avoid mixing the old owner with the proposed owners.",
+      "answer": "<div><strong>1. examine . This one appears to have reached Order Generated of 2026/0154/02/012766</strong></div>\n<div class='table-intro'>No full-field patta transfer record is held for application 2026/0154/02/012766. Only an NISD (0153) file carries one.</div>\n\n<div><strong>2. but I want to understand what happened to its original survey 76 of 2026/0154/02/012766</strong></div>\nNo survey number information found for 2026/0154/02/012766.\n\n<div><strong>3. old patta 3908 and the two temporary subdivisions. Identify the new subdivision numbers of 2026/0154/02/012766</strong></div>\n<div class='table-intro'>No full-field patta transfer record is held for application 2026/0154/02/012766. Only an NISD (0153) file carries one.</div>\n\n<div><strong>4. corresponding new patta numbers of 2026/0154/02/012766</strong></div>\n<div class='table-intro'>No full-field patta transfer record is held for application 2026/0154/02/012766. Only an NISD (0153) file carries one.</div>\n\n<div><strong>5. adopted areas and owner records. Present each proposed subdivision separately and avoid mixing the old owner with the proposed owners of 2026/0154/02/012766</strong></div>\n<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>Old-owner record for 2026/0154/02/012766</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Survey no</td><td>76;  Sub-division no: 2</td></tr><tr><td>Old owner</td><td>தமிழ்நாடு அரசு</td></tr></tbody></table></div></div>",
+      "latency_s": 4.12,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "What are the two temporary subdivision identifiers?",
+      "answer": "<div class='table-intro'>Temporary sub-division numbers: 2/T1, 2/T2  [2026/0154/02/012766]</div>",
+      "latency_s": 1.11,
+      "http_status": 200
+    },
+    {
+      "turn": 3,
+      "question": "Which new subdivision numbers were assigned?",
+      "answer": "How the sub-division sketch is prepared (ISD): after your field visit you submit your findings, with your field notes and rough sketch, to the Senior Draughtsman (SD). The SD prepares the detailed survey sketch with the new sub-division numbers and checks the area: the sum of all sub-divisions must equal the original survey area (numbering such as 145 -> 145/1A, 145/1B, 145/2A). The SD handoff typically takes 7-10 working days. The DIS then reviews the field report and sketch and assigns temporary numbers {existing sub-division}/T{sequence} (e.g. 3/T1, 3/T2); on approval each gets its final number (3/T1 -> 3, 3/T2 -> 4).",
+      "latency_s": 0.09,
+      "http_status": 200
+    },
+    {
+      "turn": 4,
+      "question": "Which patta number is associated with each resulting subdivision?",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>For application 2026/0154/02/012766</h3><span class='data-table-count'>1 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Existing patta number</td><td>3908 (the parent parcel&#x27;s patta; the other new plot(s) have none yet)</td></tr><tr><td colspan='2'>temporary no. 2/T1, new no. 2, existing patta 3908, new patta 3908, area 0 ha 1 ares 33 sq.m = 133 sq.m, land use code 6 — யு.எல்.சி</td></tr><tr><td colspan='2'>temporary no. 2/T2, new no. 4, existing patta none (new plot), new patta 84082, area 0 ha 1 ares 33 sq.m = 133 sq.m, land use code 6 — யு.எல்.சி</td></tr><tr><td colspan='2'>2 plots, 266 sq.m in total.</td></tr></tbody></table></div></div>",
+      "latency_s": 0.99,
+      "http_status": 200
+    },
+    {
+      "turn": 5,
+      "question": "How do the proposed ownership records differ between the two subdivisions?",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>For application 2026/0154/02/012766</h3></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td colspan='2'>temporary no. 2/T1, new no. 2, existing patta 3908, new patta 3908, area 0 ha 1 ares 33 sq.m = 133 sq.m, land use code 6 — யு.எல்.சி</td></tr><tr><td colspan='2'>temporary no. 2/T2, new no. 4, existing patta none (new plot), new patta 84082, area 0 ha 1 ares 33 sq.m = 133 sq.m, land use code 6 — யு.எல்.சி</td></tr><tr><td colspan='2'>2 plots, 266 sq.m in total.</td></tr></tbody></table></div></div>",
+      "latency_s": 1.36,
+      "http_status": 200
+    }
+  ]
+}

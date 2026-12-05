@@ -16,7 +16,7 @@ from typing import Dict, List, Optional, Set, Tuple
 EXCLUDE: contextvars.ContextVar = contextvars.ContextVar("app_exclude", default=None)
 
 _TA = "[஀-௿]"
-_TERM = (rf"(?:nisd|nsid|isd|pending|approved|accepted|completed|rejected|in[\s-]?progress|escalated|"
+_TERM = (rf"(?:nisd|nsid|isd|pending|approved|accepted|completed|rejected|in[\s-]?progress|under[\s-]?process(?:ing)?|in[\s-]?process|escalated|"
          # everyday status synonyms -- "neither accepted nor refused"
          # otherwise only captured "accepted": "refused" matched nothing in
          # this regex at all, so it was never seen as a term to exclude, and
@@ -101,6 +101,8 @@ def _classify(term: str) -> Optional[Tuple[str, str]]:
         return "status", _STATUS_EN[t]
     if t.replace(" ", "") == "inprogress":
         return "status", "in_progress"
+    if re.fullmatch(r"(?:under|in) process(?:ing)?", t):   # an open file: the register's coarse "pending"
+        return "status", "pending"
     if t == "csc":
         return "channel", "CSC"
     if t == "citizen":

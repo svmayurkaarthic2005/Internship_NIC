@@ -1,0 +1,497 @@
+
+
+########## CHAIN: AmbiguousFollowups_block1 (session 85fcbc11-898b-4609-9377-73230912ca4f) ##########
+
+--- Turn 1 (2.54s, http=200) ---
+Q: Compare 2026/0153/02/045470 and 2026/0153/02/045472. Both appear to have been submitted around the same time. Compare their survey numbers, subdivisions, old patta numbers, registration deed references, final statuses and rejection remarks.
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045470</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>✔ Old patta (transfer) vs old owner&#x27;s patta</td><td>75100  |  75100</td></tr><tr><td colspan='2'>the ZDT patta is not issued yet, so it cannot be compared</td></tr><tr><td colspan='2'>no new-owner record to compare survey / sub-division with</td></tr><tr><td>Reason</td><td>Sale deed; registration document: R/17/1/11822/2026 (Ambattur, 28-08-2026); succession / legal-heir certificate: not recorded; court order: not recorded.</td></tr><tr><td colspan='2'>A sale deed is a registered document, so a registration document number is expected -- it is recorded.</td></tr><tr><td colspan='2'>No succession, legal-heir or court-order details are recorded, which is consistent with a transfer by deed rather than by inheritance or court order.</td></tr><tr><td colspan='2'>(✔ match, ✘ differs, – not comparable)</td></tr></tbody></table></div></div>
+
+--- Turn 2 (0.67s, http=200) ---
+Q: What about the other one?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045470</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>✔ Old patta (transfer) vs old owner&#x27;s patta</td><td>75100  |  75100</td></tr><tr><td colspan='2'>the ZDT patta is not issued yet, so it cannot be compared</td></tr><tr><td colspan='2'>no new-owner record to compare survey / sub-division with</td></tr><tr><td>Reason</td><td>Sale deed; registration document: R/17/1/11822/2026 (Ambattur, 28-08-2026); succession / legal-heir certificate: not recorded; court order: not recorded.</td></tr><tr><td colspan='2'>A sale deed is a registered document, so a registration document number is expected -- it is recorded.</td></tr><tr><td colspan='2'>No succession, legal-heir or court-order details are recorded, which is consistent with a transfer by deed rather than by inheritance or court order.</td></tr><tr><td colspan='2'>(✔ match, ✘ differs, – not comparable)</td></tr></tbody></table></div></div>
+
+--- Turn 3 (0.35s, http=200) ---
+Q: Which one was submitted first?
+A: The Submission Date for 2026/0153/02/045470 is: 2026-08-29
+
+--- Turn 4 (0.35s, http=200) ---
+Q: Was that the rejected one?
+A: Yes — 2026/0153/02/045470 is rejected.
+
+--- Turn 5 (0.3s, http=200) ---
+Q: What was the reason for that?
+A: The Declared Reason for 2026/0153/02/045470 is: sale
+
+--- Turn 6 (0.63s, http=200) ---
+Q: No, I meant the update date, not submission date.
+A: <div><strong>1. No, I mean the update date</strong></div>
+Understood. If the details for application 2026/0153/02/045470 seemed incorrect, please let me know which field you would like me to re-verify against the official database (such as current status, applicant name, or documents).
+
+<div><strong>2. not submission date</strong></div>
+<div class='table-intro'>Submitted: 2026-08-29 13:33:34  [2026/0153/02/045470]</div>
+
+
+########## CHAIN: Chain10_0158_001804 (session b694accb-c975-4047-9189-e3d9d0a9a9d2) ##########
+
+--- Turn 1 (1.56s, http=200) ---
+Q: I am looking at 2026/0158/02/001804, related to survey number 161. The main register shows an open status, but the correction-modification table contains several positive recommendations and an Approved remark at a later desk. Please reconcile the sources. Give me the register status, latest workflow event, desk-level recommendations and remarks, and explain whether the presence of an Approved remark is enough to conclude that the entire application is complete.
+A: <div><strong>1. register status of 2026/0158/02/001804</strong></div>
+I can only read the records — I cannot change them. Nothing has been modified, deleted or reset, and I have no way to do so: applications, field visits, patta details and the reference documents are read-only to this assistant.
+
+To approve, reject or forward an application, use the TAMILNILAM portal. I can show you anything you need in the meantime — a status, your field visits, your pending workload, or the fee position.
+
+<div><strong>2. latest workflow event of 2026/0158/02/001804</strong></div>
+Workflow history for 2026/0158/02/001804 (6 step(s)):
+  1. 2026-09-08 — Intake → Sub Inspector Surveyor
+  2. 2026-09-08 — Sub Inspector Surveyor → Zonal Deputy Tahsildar [recommended]
+  3. 2026-09-16 — Zonal Deputy Tahsildar → Sub Inspector Surveyor [recommended]
+  4. 2026-09-18 — Sub Inspector Surveyor → Sub Inspector Surveyor [recommended]
+  5. 2026-09-22 — Sub Inspector Surveyor → Senior Draughtsman [recommended]
+  6. 2026-09-23 — Senior Draughtsman → Deputy Inspector Surveyor [recommended]
+Currently at: Deputy Inspector Surveyor (status pending, stage Open).
+
+<div><strong>3. desk-level recommendations and remarks of 2026/0158/02/001804</strong></div>
+<div><strong>1. desk-level recommendations</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804: Service 0158 - Modification / Anadeenam</h3><span class='data-table-count'>37 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Status</td><td>pending (Open)</td></tr><tr><td>Submitted</td><td>2026-09-08</td></tr><tr><td>Survey / sub-division</td><td>161 / 0</td></tr><tr><td>Ward / block</td><td>001 / 0003</td></tr><tr><td>Channel</td><td>CSC</td></tr><tr><td>Patta no</td><td>903</td></tr><tr><td>Last updated</td><td>2026-09-23 17:51</td></tr><tr><td colspan='2'><strong>Correction / modification workflow</strong></td></tr><tr><td>Reason code</td><td>05</td></tr><tr><td>SIS</td><td>Recommended — Recommended (2026-09-08)</td></tr><tr><td>ZDT</td><td>Recommended — Approved (2026-09-16)</td></tr><tr><td>SD</td><td>Recommended — Rec (2026-09-18)</td></tr><tr><td>DIS</td><td>Recommended — Recommended (2026-09-22)</td></tr><tr><td>Tahsildar</td><td>Recommended — Approved (2026-09-23)</td></tr><tr><td colspan='2'>govt change N, private change N</td></tr><tr><td colspan='2'><strong>Workflow steps</strong></td></tr><tr><td>1</td><td>Intake (role 43) → SIS  2026-09-08</td></tr><tr><td>2</td><td>SIS → ZDT / Tahsildar  2026-09-08  [Y]</td></tr><tr><td>3</td><td>ZDT / Tahsildar → SIS  2026-09-16  [Y]</td></tr><tr><td>4</td><td>SIS → SIS  2026-09-18  [Y]</td></tr><tr><td>5</td><td>SIS → SD (Senior Draughtsman)  2026-09-22  [Y]</td></tr><tr><td>6</td><td>SD (Senior Draughtsman) → DIS  2026-09-23  [Y]</td></tr><tr><td colspan='2'><strong>Parcel being modified</strong></td></tr><tr><td>Survey / sub-division</td><td>161 / 0  (old survey 53/15PT)</td></tr><tr><td>Patta no</td><td>903</td></tr><tr><td>Extent</td><td>0 ha 6 ares 15 sq.m = 615 sq.m</td></tr><tr><td>Land type code</td><td>1</td></tr><tr><td>Land use code</td><td>99</td></tr><tr><td>Primary soil code</td><td>7</td></tr><tr><td>Tax per hectare</td><td>4.00</td></tr><tr><td>Modify operation</td><td>01</td></tr><tr><td>Remarks</td><td>TR.NO/2026/0158/02/001804-2026-09-08 17:05:13.421   Proceeding by Commissioner of Land Reforms Proc No J2/1788/2026 dated 09.03.2026</td></tr><tr><td>Survey / sub-division</td><td>161 / 0  (old survey 53/15PT)</td></tr><tr><td>Patta no</td><td>903</td></tr><tr><td>Extent</td><td>0 ha 6 ares 15 sq.m = 615 sq.m</td></tr><tr><td>Land type code</td><td>B</td></tr><tr><td>Land use code</td><td>99</td></tr><tr><td>Primary soil code</td><td>7</td></tr><tr><td>Tax per hectare</td><td>4.00</td></tr><tr><td>Modify operation</td><td>04</td></tr><tr><td>Remarks</td><td>தீ.ஏ.நஞ்சை.தரிசு</td></tr></tbody></table></div></div>
+
+<div><strong>2. remarks of 2026/0158/02/001804</strong></div>
+<div class='table-intro'>No remark is recorded on the workflow of this application (a step with no note, or just &#x27;-&#x27;, is not a remark).</div>
+
+<div><strong>4. explain whether the presence of an Approved remark is enough to conclude that the entire application is complete of 2026/0158/02/001804</strong></div>
+<div class='table-intro'>No remark is recorded on the workflow of this application (a step with no note, or just &#x27;-&#x27;, is not a remark).</div>
+
+--- Turn 2 (0.99s, http=200) ---
+Q: Which was the latest workflow transition?
+A: Workflow history for 2026/0158/02/001804 (6 step(s)):
+  1. 2026-09-08 — Intake → Sub Inspector Surveyor
+  2. 2026-09-08 — Sub Inspector Surveyor → Zonal Deputy Tahsildar [recommended]
+  3. 2026-09-16 — Zonal Deputy Tahsildar → Sub Inspector Surveyor [recommended]
+  4. 2026-09-18 — Sub Inspector Surveyor → Sub Inspector Surveyor [recommended]
+  5. 2026-09-22 — Sub Inspector Surveyor → Senior Draughtsman [recommended]
+  6. 2026-09-23 — Senior Draughtsman → Deputy Inspector Surveyor [recommended]
+Currently at: Deputy Inspector Surveyor (status pending, stage Open).
+
+--- Turn 3 (1.0s, http=200) ---
+Q: What does the correction-modification table say about the Tahsildar's remark?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Remarks</td><td>not recorded / TR.NO/2026/0158/02/001804-2026-09-08 17:05:13.421   Proceeding by Commissioner of Land Reforms Proc No J2/1788/2026 dated 09.03.2026</td></tr><tr><td>[op 04, slno 1] Remarks</td><td>தீ.ஏ.நஞ்சை.தரிசு / not recorded</td></tr></tbody></table></div></div>
+
+--- Turn 4 (0.97s, http=200) ---
+Q: Why should we not automatically interpret that remark as proof of final application closure?
+A: <div class='table-intro'>No application-information record is held for 2026/0158/02/001804.</div>
+
+--- Turn 5 (1.46s, http=200) ---
+Q: Is there more than one UAREG modification row associated with this application? Show their operation values separately.
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>4 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Operation code</td><td>01 (a code the register does not define)</td></tr><tr><td>[op 01, slno 1] Remarks</td><td>not recorded / TR.NO/2026/0158/02/001804-2026-09-08 17:05:13.421   Proceeding by Commissioner of Land Reforms Proc No J2/1788/2026 dated 09.03.2026</td></tr><tr><td>[op 04, slno 1] Operation code</td><td>04 (a code the register does not define)</td></tr><tr><td>[op 04, slno 1] Remarks</td><td>தீ.ஏ.நஞ்சை.தரிசு / not recorded</td></tr></tbody></table></div></div>
+
+
+########## CHAIN: Chain13_fline_000267 (session c9b85a5c-7067-4ce8-a842-3f3acd0455a4) ##########
+
+--- Turn 1 (3.05s, http=200) ---
+Q: Please inspect F-Line application 2026/0178/02/000267. The application-information table shows a proposed field-visit date, an amount, payment details and an Order Generated status. Cross-check those with the main application log and workflow history, and explain which date represents the proposed visit, which represents the workflow action and which represents the application update. Don't treat them as interchangeable.
+A: <div><strong>1. inspect F-Line application . The application-information table shows a proposed field-visit date of 2026/0178/02/000267</strong></div>
+<div class='table-intro'>SIS verified on: 2026-06-12 09:55:24  [2026/0178/02/000267]</div>
+
+<div><strong>2. payment details and an Order Generated status. Cross-check those with the main application log and workflow history of 2026/0178/02/000267</strong></div>
+<div class='table-intro'>SIS verified on: 2026-06-12 09:55:24  [2026/0178/02/000267]</div>
+
+<div><strong>3. explain which date represents the proposed visit of 2026/0178/02/000267</strong></div>
+<div class='table-intro'>Proposed field visit date: 2026-06-12  [2026/0178/02/000267]</div>
+
+<div><strong>4. which represents the workflow action of 2026/0178/02/000267</strong></div>
+Workflow history for 2026/0178/02/000267 (2 step(s)):
+  1. 2026-03-13 — Submission → Sub Inspector Surveyor [recommended]
+  2. 2026-06-12 — Sub Inspector Surveyor → Completed [recommended] · "Approved"
+Closed — approved
+
+<div><strong>5. which represents the application update. Don&#x27;t treat them as interchangeable of 2026/0178/02/000267</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0178/02/000267: Service 0178 - F-Line (Urban Demarcation)</h3><span class='data-table-count'>20 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Status</td><td>approved (Completed)</td></tr><tr><td>Submitted</td><td>2026-03-13</td></tr><tr><td>Survey / sub-division</td><td>90 / 0</td></tr><tr><td>Ward / block</td><td>001 / 0042</td></tr><tr><td>Channel</td><td>citizen</td></tr><tr><td>Patta no</td><td>6278</td></tr><tr><td>CAN</td><td>8778714836</td></tr><tr><td>Last updated</td><td>2026-06-12 09:55</td></tr><tr><td colspan='2'><strong>Applicant (F-Line application)</strong></td></tr><tr><td>Name</td><td>B Ponnammal</td></tr><tr><td>Address</td><td>12/24A Anbunayagam Street Vijayalashmipuram,</td></tr><tr><td>Mobile</td><td>8778714836</td></tr><tr><td>Application status</td><td>Order Generated</td></tr><tr><td>Challan no</td><td>pay_SQhQuozp1DZNHs</td></tr><tr><td>Challan date</td><td>2026-03-13</td></tr><tr><td>Payment mode</td><td>CP</td></tr><tr><td>Amount</td><td>860.00</td></tr><tr><td>Proposed field visit</td><td>2026-06-12</td></tr><tr><td>Proposed remarks</td><td>fv</td></tr><tr><td colspan='2'><strong>Workflow steps</strong></td></tr><tr><td>1</td><td>Applicant / CSC → SIS  2026-03-13  [Y]</td></tr><tr><td>2</td><td>SIS → Closed  2026-06-12  [Y]  Approved</td></tr></tbody></table></div></div>
+
+--- Turn 2 (0.38s, http=200) ---
+Q: What is the proposed field-visit date?
+A: <div class='table-intro'>Proposed field visit date: 2026-06-12  [2026/0178/02/000267]</div>
+
+--- Turn 3 (0.89s, http=200) ---
+Q: What does the actual workflow record say happened on that date?
+A: Workflow history for 2026/0178/02/000267 (2 step(s)):
+  1. 2026-03-13 — Submission → Sub Inspector Surveyor [recommended]
+  2. 2026-06-12 — Sub Inspector Surveyor → Completed [recommended] · "Approved"
+Closed — approved
+
+--- Turn 4 (0.75s, http=200) ---
+Q: What amount and payment mode appear in the application-information record?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0178/02/000267</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Payment mode</td><td>CP</td></tr><tr><td>Application amount</td><td>860.00</td></tr></tbody></table></div></div>
+
+
+########## CHAIN: Chain14_045472_owners (session a3f8389d-c85c-42f8-a847-a9fc5ea785ff) ##########
+
+--- Turn 1 (2.86s, http=200) ---
+Q: I need to inspect the ownership information for 2026/0153/02/045472. There are separate old-owner and IGRS-owner extracts, and I don't want their rows mixed up. Please count the rows in each source, identify the fields they share, compare the available owner and relationship information, and distinguish source records from the applicant-information record.
+A: <div><strong>1. I need to inspect the ownership information for . There are separate old-owner and IGRS-owner extracts of 2026/0153/02/045472</strong></div>
+<div class='table-intro'>No old-owner (chitta) record is held for application 2026/0153/02/045472.</div>
+
+<div><strong>2. identify the fields they share of 2026/0153/02/045472</strong></div>
+<div class='table-intro'>No old-owner (chitta) record is held for application 2026/0153/02/045472.</div>
+
+<div><strong>3. compare the available owner and relationship information of 2026/0153/02/045472</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045472 (IGRS)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td colspan='2'><strong>Owner 1</strong></td></tr><tr><td>Relative / relationship</td><td>சுப்பைய்யா (s/o (son of))</td></tr><tr><td colspan='2'><strong>Owner 2</strong></td></tr><tr><td>Relative / relationship</td><td>பாலாஜி (w/o (wife of))</td></tr></tbody></table></div></div>
+
+<div><strong>4. distinguish source records from the applicant-information record of 2026/0153/02/045472</strong></div>
+Sub-Registrar referral — application 2026/0153/02/045472 reached the office through the Sub-Registrar / IGRS Form 6 route (CAN 202653322998 — 12 digits).
+
+--- Turn 2 (1.13s, http=200) ---
+Q: How many IGRS-owner records are linked to this application?
+A: <div class='table-intro'>Applicant: பாலாஜி  [2026/0153/02/045472]</div>
+
+--- Turn 3 (0.82s, http=200) ---
+Q: Does the old-owner table contain the same number of rows?
+A: <div class='table-intro'>Owner no: 1  [2026/0153/02/045472]</div>
+
+--- Turn 4 (0.9s, http=200) ---
+Q: Can you explain why these two tables should not automatically be treated as identical?
+A: <div class='table-intro'>Automutated: not recorded  [2026/0153/02/045472]</div>
+
+
+########## CHAIN: Chain17_servicecode0165 (session 9bae637a-a393-4c2f-b86c-29693cef4eac) ##########
+
+--- Turn 1 (0.53s, http=200) ---
+Q: Look at application 2026/0165/02/000043. I want its application information, current register status and workflow history. Then check whether there is a specialized correction-modification, UAREG, Natham, F-Line or TSLR detail record for this particular application. Don't invent module-specific details if the source table does not hold a matching row.
+A: <div><strong>1. current register status and workflow history of 2026/0165/02/000043</strong></div>
+Application **2026/0165/02/000043** is outside your assigned ward jurisdiction (1 (021) Orakadam (Ward:A), 5 (061) Athipet (Ward:G)).
+
+You do not have access to its details.
+
+<div><strong>2. check whether there is a specialized correction-modification of 2026/0165/02/000043</strong></div>
+Application **2026/0165/02/000043** is outside your assigned ward jurisdiction (1 (021) Orakadam (Ward:A), 5 (061) Athipet (Ward:G)).
+
+You do not have access to its details.
+
+<div><strong>3. F-Line or TSLR detail record for this particular application. Don&#x27;t invent module-specific details if the source table does not hold a matching row of 2026/0165/02/000043</strong></div>
+Application **2026/0165/02/000043** is outside your assigned ward jurisdiction (1 (021) Orakadam (Ward:A), 5 (061) Athipet (Ward:G)).
+
+You do not have access to its details.
+
+--- Turn 2 (0.29s, http=200) ---
+Q: Which source tables actually contain this application?
+A: Application **2026/0165/02/000043** is outside your assigned ward jurisdiction (1 (021) Orakadam (Ward:A), 5 (061) Athipet (Ward:G)).
+
+You do not have access to its details.
+
+--- Turn 3 (0.26s, http=200) ---
+Q: Which specialized detail sources have no matching record?
+A: CSC 101, Sub-Registrar 19, Citizen portal 10 (of 130 in your jurisdiction). CSC leads Citizen portal by 91.
+
+--- Turn 4 (124.91s, http=200) ---
+Q: Can you still provide a register-level application answer without pretending a module-specific record exists?
+A: The model stopped responding, so this reply was cut short. Please ask again.
+
+
+########## CHAIN: Chain19_list_filter_compare (session 50bb500b-086a-4315-9988-8370c676eed0) ##########
+
+--- Turn 1 (0.38s, http=200) ---
+Q: Show me the applications under service code 0154, but I am mainly interested in applications involving more than one temporary subdivision. For each matching application, include the application number, survey number, existing patta, number of subdivision rows, application status and whether the proposed owner information is present. Do not count owner rows as separate applications.
+A: An application number follows the format **YEAR/SERVICE_CODE/DISTRICT_CODE/SERIAL_NUMBER** (e.g. 2026/0154/28/001167). The service code is 0154 for ISD, or 0153 for NISD; the district code is 2 digits (28 for Thoothukudi); the serial number is 6 digits.
+
+--- Turn 2 (0.75s, http=200) ---
+Q: Now show only the rejected ones.
+A: I do not know which application or list you mean — nothing has been shown in this conversation yet.
+Give an application number (for example 2026/0154/28/001197), or ask for a list first ("my pending applications", "my approved applications", "applications from CSC"), then ask this again.
+
+--- Turn 3 (1.9s, http=200) ---
+Q: Which one has the largest total recorded subdivision area?
+A: <div class='table-intro'>20 of the 106 application(s) in your jurisdiction have a subdivision recorded: (86 not applicable for this field.)</div><table class='data-table'><thead><tr><th>Application No.</th><th>Type</th><th>Survey Number</th><th>Sub-Divisions</th><th>Status</th><th>Stage</th><th>Submission Date</th><th>Ward</th><th>Block</th></tr></thead><tbody><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/012766')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/012766</a></td><td>ISD</td><td>76</td><td>2, 4</td><td>approved</td><td>COMPLETED</td><td>2026-08-08</td><td>ward 001</td><td>block 0025</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/012834')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/012834</a></td><td>ISD</td><td>75</td><td>1, 4</td><td>approved</td><td>COMPLETED</td><td>2026-08-10</td><td>ward 001</td><td>block 0033</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013180')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013180</a></td><td>ISD</td><td>72</td><td>1, 4</td><td>approved</td><td>COMPLETED</td><td>2026-08-17</td><td>ward 001</td><td>block 0007</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013534')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013534</a></td><td>ISD</td><td>60</td><td>1, 3, 4</td><td>approved</td><td>COMPLETED</td><td>2026-08-21</td><td>ward 001</td><td>block 0050</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013563')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013563</a></td><td>ISD</td><td>4</td><td>1, 3</td><td>approved</td><td>COMPLETED</td><td>2026-08-21</td><td>ward 001</td><td>block 0034</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013567')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013567</a></td><td>ISD</td><td>26</td><td>1, 7</td><td>approved</td><td>COMPLETED</td><td>2026-08-21</td><td>ward 001</td><td>block 0002</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013642')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013642</a></td><td>ISD</td><td>103</td><td>11</td><td>approved</td><td>COMPLETED</td><td>2026-08-22</td><td>ward 001</td><td>block 0003</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013710')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013710</a></td><td>ISD</td><td>54</td><td>1, 3, 4</td><td>approved</td><td>COMPLETED</td><td>2026-08-24</td><td>ward 001</td><td>block 0005</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/014614')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/014614</a></td><td>ISD</td><td>13/1</td><td>1, 6</td><td>approved</td><td>COMPLETED</td><td>2026-09-09</td><td>ward 001</td><td>block 0008</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/014646')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/014646</a></td><td>ISD</td><td>7</td><td>1, 14</td><td>approved</td><td>COMPLETED</td><td>2026-09-09</td><td>ward 001</td><td>block 0002</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015386')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015386</a></td><td>ISD</td><td>27</td><td>0</td><td>pending</td><td>SIS</td><td>2026-09-22</td><td>ward 001</td><td>block 0032</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015395')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015395</a></td><td>ISD</td><td>120</td><td>T1, T2</td><td>pending</td><td>SIS</td><td>2026-09-22</td><td>ward 001</td><td>block 0025</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015398')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015398</a></td><td>ISD</td><td>16</td><td>1</td><td>pending</td><td>SIS</td><td>2026-09-22</td><td>ward 001</td><td>block 0002</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015465')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015465</a></td><td>ISD</td><td>10</td><td>1</td><td>pending</td><td>SIS</td><td>2026-09-23</td><td>ward 001</td><td>block 0054</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015495')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015495</a></td><td>ISD</td><td>217</td><td>1</td><td>pending</td><td>SIS</td><td>2026-09-24</td><td>ward 001</td><td>block 0001</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015526')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015526</a></td><td>ISD</td><td>144</td><td>1</td><td>pending</td><td>SIS</td><td>2026-09-24</td><td>ward 001</td><td>block 0017</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015541')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015541</a></td><td>ISD</td><td>144</td><td>1</td><td>pending</td><td>SIS</td><td>2026-09-24</td><td>ward 001</td><td>block 0017</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015544')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015544</a></td><td>ISD</td><td>144</td><td>1</td><td>pending</td><td>SIS</td><td>2026-09-24</td><td>ward 001</td><td>block 0017</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015567')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015567</a></td><td>ISD</td><td>142</td><td>1</td><td>in_progress</td><td>TAHSILDAR</td><td>2026-09-24</td><td>ward 001</td><td>block 0001</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/015568')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/015568</a></td><td>ISD</td><td>160</td><td>2</td><td>in_progress</td><td>TAHSILDAR</td><td>2026-09-24</td><td>ward 001</td><td>block 0026</td></tr></tbody></table>
+
+--- Turn 4 (0.35s, http=200) ---
+Q: Show the owner details for that application, grouped by temporary subdivision.
+A: Please specify the application number you are asking about — for example 2026/0154/28/NNNNNN.
+
+
+########## CHAIN: Chain1_045470 (session 76274623-596b-4f6c-9397-514d7098d812) ##########
+
+--- Turn 1 (1.39s, http=200) ---
+Q: I am reviewing application 2026/0153/02/045470. The register identifies it as a transfer relating to survey number 110, subdivision 2 and old patta 75100. I want to understand why this application ended the way it did rather than just seeing the current status. Please trace it from submission through the SIS desk to the final desk, include the dates of each transition, the recommendations and the remarks, and explain the actual reason recorded for its rejection. Also distinguish the application status from the transaction remarks.
+A: <div><strong>1. dates of each transition of 2026/0153/02/045470</strong></div>
+The Submission Date for 2026/0153/02/045470 is: 2026-08-29
+
+<div><strong>2. recommendations and the remarks of 2026/0153/02/045470</strong></div>
+<div class='table-intro'>Remarks recorded on 2026/0153/02/045470:</div><table class='data-table'><thead><tr><th>Desk</th><th>Date</th><th>Remark</th></tr></thead><tbody><tr><td>Zonal Tahsildar</td><td>2026-09-13</td><td>[N/06]//NO LINK from RH வேதராமன் மகன் பாலசுப்பிரமணியன்/ N-Parent /Linked Documents are not submitted</td></tr></tbody></table>
+
+<div><strong>3. explain the actual reason recorded for its rejection. Also distinguish the application status from the transaction remarks of 2026/0153/02/045470</strong></div>
+<div class='table-intro'>Transaction status: 02/06 (a code the register does not define)  [2026/0153/02/045470]</div>
+
+--- Turn 2 (0.53s, http=200) ---
+Q: Who handled it immediately before it reached the final desk, and on what date?
+A: Details for application 2026/0153/02/045470:
+• **Current Stage**: N/A
+• **Submission Date**: N/A
+
+--- Turn 3 (0.72s, http=200) ---
+Q: What exactly was missing? Was the problem with the original ownership document, a linked document or something else?
+A: <div class='table-intro'>Missing documents: none recorded  [2026/0153/02/045470]</div>
+
+--- Turn 4 (0.52s, http=200) ---
+Q: Can you compare the final remark in the transfer table with the final remark in the workflow history? Are they describing the same problem?
+A: <div class='table-intro'>Remarks recorded on 2026/0153/02/045470:</div><table class='data-table'><thead><tr><th>Desk</th><th>Date</th><th>Remark</th></tr></thead><tbody><tr><td>Zonal Tahsildar</td><td>2026-09-13</td><td>[N/06]//NO LINK from RH வேதராமன் மகன் பாலசுப்பிரமணியன்/ N-Parent /Linked Documents are not submitted</td></tr></tbody></table>
+
+--- Turn 5 (0.89s, http=200) ---
+Q: What was the registration document number, where was it registered and on what date? Don't confuse that with the application submission date.
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045470 (full-field transfer)</h3><span class='data-table-count'>4 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Registration document no</td><td>R/17/1/11822/2026</td></tr><tr><td>Registered at</td><td>Ambattur</td></tr><tr><td>Registered on</td><td>28-08-2026</td></tr><tr><td>Submitted</td><td>2026-08-29 13:33:34</td></tr></tbody></table></div></div>
+
+
+########## CHAIN: Chain4_fieldvisit_contradiction (session ca558f94-715d-49dc-a311-48261a72ca3b) ##########
+
+--- Turn 1 (1.21s, http=200) ---
+Q: Consider 2026/0153/02/045470. This is an NISD application, which normally follows a workflow without a mandatory field inspection. However, I can see a field_visit_dt value in one workflow entry. Can you inspect the raw workflow evidence and the service type separately, and explain whether the stored date actually establishes a required field visit?
+A: <div><strong>1. Consider . This is an NISD application of 2026/0153/02/045470</strong></div>
+Application 2026/0153/02/045470 is of type: NISD
+
+<div><strong>2. which normally follows a workflow without a mandatory field inspection. However of 2026/0153/02/045470</strong></div>
+I could not find that particular detail for 2026/0153/02/045470 in the record. Here is what it does hold — Type: NISD, Status: Rejected, Stage: REJECTED, Applicant: ர. சிவானந்தம், Survey No: 110.
+
+<div><strong>3. explain whether the stored date actually establishes a required field visit of 2026/0153/02/045470</strong></div>
+2026/0153/02/045470 is an NISD application -- NISD needs no field visit (only ISD do).
+
+--- Turn 2 (0.53s, http=200) ---
+Q: Which workflow transition contains that date?
+A: 2026/0153/02/045470 is an NISD application -- NISD needs no field visit (only ISD do).
+
+--- Turn 3 (1.71s, http=200) ---
+Q: Does a populated date column automatically mean that the service requires an inspection?
+A: <div class='table-intro'>Automutated: not recorded  [2026/0153/02/045470]</div>
+
+--- Turn 4 (0.61s, http=200) ---
+Q: Explain the difference between a field visit being required by the service design and a date merely being present in a raw record.
+A: 0153 (Not Involving Subdivision): 28 files (10 rejected); 0154 (Involving Subdivision): 29 files (9 rejected). 0154 has 1 more.
+
+
+########## CHAIN: Chain5_012547 (session ac34c1f0-b0ea-43f5-84b9-78448fd32bb0) ##########
+
+--- Turn 1 (2.92s, http=200) ---
+Q: Please investigate application 2026/0154/02/012547. It relates to survey number 7 and existing patta 8232. I want a complete picture of the subdivision process: first explain the original ownership records, then identify the temporary subdivision recorded for this application, and finally show which proposed owners are associated with that subdivision. Also check the application status, rejection remarks and proposed field-visit information.
+A: <div><strong>1. first explain the original ownership records of 2026/0154/02/012547</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>For application 2026/0154/02/012547</h3><span class='data-table-count'>3 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Owner of record (survey 7)</td><td>ஆர்.சுப்பிரமணி, இ.என்.என். சேரட்டி, கா.கெங்கன், குஞ்சுமணி, சண்பக வள்ளி, நைனியப்பன்., மாரியம்மாள், வெங்கட்ராமன்</td></tr><tr><td>Proposed owner(s) after the sub-division</td><td>1/T2 → J.ரவி (மகன் ஜெயராமன்); 1/T2 → R.சுமதி (மனைவி J.ரவி)</td></tr><tr><td>Applicant</td><td>Sumathi</td></tr></tbody></table></div></div>
+
+<div><strong>2. identify the temporary subdivision recorded of 2026/0154/02/012547</strong></div>
+<div class='table-intro'>Temporary sub-division number: 1/T2  [2026/0154/02/012547]</div>
+
+<div><strong>3. finally show which proposed owners are associated with that subdivision of 2026/0154/02/012547</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>Old-owner record for 2026/0154/02/012547 — Survey / Sub-division no</h3><span class='data-table-count'>4 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Owner 1 — ஆர்.சுப்பிரமணி</td><td>7;  Sub-division no: 1</td></tr><tr><td>Owner 2 — குஞ்சுமணி</td><td>7;  Sub-division no: 1</td></tr><tr><td>Owner 3 — சண்பக வள்ளி</td><td>7;  Sub-division no: 1</td></tr><tr><td>Owner 4 — வெங்கட்ராமன்</td><td>7;  Sub-division no: 1</td></tr></tbody></table></div></div>
+
+<div><strong>4. check the application status of 2026/0154/02/012547</strong></div>
+The Status for 2026/0154/02/012547 is: rejected
+
+<div><strong>5. rejection remarks and proposed field-visit information of 2026/0154/02/012547</strong></div>
+<div class='table-intro'>Proposed remarks for the field visit: fv  [2026/0154/02/012547]</div>
+
+--- Turn 2 (1.39s, http=200) ---
+Q: How many old-owner records are associated with the application?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>Old-owner record for 2026/0154/02/012547 — Old owner</h3><span class='data-table-count'>4 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Owner 1 — ஆர்.சுப்பிரமணி</td><td>ஆர்.சுப்பிரமணி</td></tr><tr><td>Owner 2 — குஞ்சுமணி</td><td>குஞ்சுமணி</td></tr><tr><td>Owner 3 — சண்பக வள்ளி</td><td>சண்பக வள்ளி</td></tr><tr><td>Owner 4 — வெங்கட்ராமன்</td><td>வெங்கட்ராமன்</td></tr></tbody></table></div></div>
+
+--- Turn 3 (61.98s, http=200) ---
+Q: Who appears in the proposed subdivision-owner records, and how are their relationships represented?
+A: <div><strong>1. Who appears in the proposed subdivision-owner records</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>Old-owner record for 2026/0154/02/012547 — Survey / Sub-division no</h3><span class='data-table-count'>4 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Owner 1 — ஆர்.சுப்பிரமணி</td><td>7;  Sub-division no: 1</td></tr><tr><td>Owner 2 — குஞ்சுமணி</td><td>7;  Sub-division no: 1</td></tr><tr><td>Owner 3 — சண்பக வள்ளி</td><td>7;  Sub-division no: 1</td></tr><tr><td>Owner 4 — வெங்கட்ராமன்</td><td>7;  Sub-division no: 1</td></tr></tbody></table></div></div>
+
+<div><strong>2. how are their relationships represented</strong></div>
+This is taking longer than expected to answer. Please try again, or narrow the question (an application number, a survey number, a ward or a service code).
+
+--- Turn 4 (3.41s, http=200) ---
+Q: Does the proposed subdivision have an existing patta number or is that field blank?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>Old-owner record for 2026/0154/02/012547</h3><span class='data-table-count'>22 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>New sub-division no</td><td>not recorded</td></tr><tr><td>Relationship</td><td>not recorded</td></tr><tr><td>Father / husband (relative) name</td><td>not recorded</td></tr><tr><td>Owner&#x27;s share</td><td>not recorded</td></tr><tr><td>Extent u1 / u2 / u3</td><td>not recorded in the old-owner record</td></tr><tr><td>Gender</td><td>not recorded</td></tr><tr><td>New sub-division no</td><td>not recorded</td></tr><tr><td>Relationship</td><td>not recorded</td></tr><tr><td>Father / husband (relative) name</td><td>not recorded</td></tr><tr><td>Owner&#x27;s share</td><td>not recorded</td></tr><tr><td>Extent u1 / u2 / u3</td><td>not recorded in the old-owner record</td></tr><tr><td>Gender</td><td>not recorded</td></tr><tr><td>New sub-division no</td><td>not recorded</td></tr><tr><td>Owner&#x27;s share</td><td>not recorded</td></tr><tr><td>Extent u1 / u2 / u3</td><td>not recorded in the old-owner record</td></tr><tr><td>Gender</td><td>not recorded</td></tr><tr><td>New sub-division no</td><td>not recorded</td></tr><tr><td>Relationship</td><td>not recorded</td></tr><tr><td>Father / husband (relative) name</td><td>not recorded</td></tr><tr><td>Owner&#x27;s share</td><td>not recorded</td></tr><tr><td>Extent u1 / u2 / u3</td><td>not recorded in the old-owner record</td></tr><tr><td>Gender</td><td>not recorded</td></tr></tbody></table></div></div>
+
+--- Turn 5 (1.73s, http=200) ---
+Q: What does the Tahsildar's recorded return remark say needs to be submitted?
+A: <div class='table-intro'>No correction / modification workflow record is held for application 2026/0154/02/012547 (service code 0154). The desk-wise recommendation chain (SIS, ZDT, SD, DIS, Tahsildar, RDO, Collector/DRO, COSS, CLA) is recorded only for the correction / modification services (0158-0169), so nothing about it is recorded for this file.</div>
+
+
+########## CHAIN: Chain7_012766 (session bae541bf-5732-497a-bf66-e8453109964a) ##########
+
+--- Turn 1 (4.12s, http=200) ---
+Q: Please examine 2026/0154/02/012766. This one appears to have reached Order Generated, but I want to understand what happened to its original survey 76, old patta 3908 and the two temporary subdivisions. Identify the new subdivision numbers, corresponding new patta numbers, adopted areas and owner records. Present each proposed subdivision separately and avoid mixing the old owner with the proposed owners.
+A: <div><strong>1. examine . This one appears to have reached Order Generated of 2026/0154/02/012766</strong></div>
+<div class='table-intro'>No full-field patta transfer record is held for application 2026/0154/02/012766. Only an NISD (0153) file carries one.</div>
+
+<div><strong>2. but I want to understand what happened to its original survey 76 of 2026/0154/02/012766</strong></div>
+No survey number information found for 2026/0154/02/012766.
+
+<div><strong>3. old patta 3908 and the two temporary subdivisions. Identify the new subdivision numbers of 2026/0154/02/012766</strong></div>
+<div class='table-intro'>No full-field patta transfer record is held for application 2026/0154/02/012766. Only an NISD (0153) file carries one.</div>
+
+<div><strong>4. corresponding new patta numbers of 2026/0154/02/012766</strong></div>
+<div class='table-intro'>No full-field patta transfer record is held for application 2026/0154/02/012766. Only an NISD (0153) file carries one.</div>
+
+<div><strong>5. adopted areas and owner records. Present each proposed subdivision separately and avoid mixing the old owner with the proposed owners of 2026/0154/02/012766</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>Old-owner record for 2026/0154/02/012766</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Survey no</td><td>76;  Sub-division no: 2</td></tr><tr><td>Old owner</td><td>தமிழ்நாடு அரசு</td></tr></tbody></table></div></div>
+
+--- Turn 2 (1.11s, http=200) ---
+Q: What are the two temporary subdivision identifiers?
+A: <div class='table-intro'>Temporary sub-division numbers: 2/T1, 2/T2  [2026/0154/02/012766]</div>
+
+--- Turn 3 (0.09s, http=200) ---
+Q: Which new subdivision numbers were assigned?
+A: How the sub-division sketch is prepared (ISD): after your field visit you submit your findings, with your field notes and rough sketch, to the Senior Draughtsman (SD). The SD prepares the detailed survey sketch with the new sub-division numbers and checks the area: the sum of all sub-divisions must equal the original survey area (numbering such as 145 -> 145/1A, 145/1B, 145/2A). The SD handoff typically takes 7-10 working days. The DIS then reviews the field report and sketch and assigns temporary numbers {existing sub-division}/T{sequence} (e.g. 3/T1, 3/T2); on approval each gets its final number (3/T1 -> 3, 3/T2 -> 4).
+
+--- Turn 4 (0.99s, http=200) ---
+Q: Which patta number is associated with each resulting subdivision?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>For application 2026/0154/02/012766</h3><span class='data-table-count'>1 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Existing patta number</td><td>3908 (the parent parcel&#x27;s patta; the other new plot(s) have none yet)</td></tr><tr><td colspan='2'>temporary no. 2/T1, new no. 2, existing patta 3908, new patta 3908, area 0 ha 1 ares 33 sq.m = 133 sq.m, land use code 6 — யு.எல்.சி</td></tr><tr><td colspan='2'>temporary no. 2/T2, new no. 4, existing patta none (new plot), new patta 84082, area 0 ha 1 ares 33 sq.m = 133 sq.m, land use code 6 — யு.எல்.சி</td></tr><tr><td colspan='2'>2 plots, 266 sq.m in total.</td></tr></tbody></table></div></div>
+
+--- Turn 5 (1.36s, http=200) ---
+Q: How do the proposed ownership records differ between the two subdivisions?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>For application 2026/0154/02/012766</h3></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td colspan='2'>temporary no. 2/T1, new no. 2, existing patta 3908, new patta 3908, area 0 ha 1 ares 33 sq.m = 133 sq.m, land use code 6 — யு.எல்.சி</td></tr><tr><td colspan='2'>temporary no. 2/T2, new no. 4, existing patta none (new plot), new patta 84082, area 0 ha 1 ares 33 sq.m = 133 sq.m, land use code 6 — யு.எல்.சி</td></tr><tr><td colspan='2'>2 plots, 266 sq.m in total.</td></tr></tbody></table></div></div>
+
+
+########## CHAIN: Chain9_0158_000002 (session e5fb11bc-123e-405d-86b7-af13f0ab659e) ##########
+
+--- Turn 1 (1.56s, http=200) ---
+Q: Investigate application 2026/0158/02/000002, associated with survey number 137 and patta 4295. This appears in both the correction-modification workflow and the UAREG modification records. Trace the chronological desk recommendations, remarks and dates, identify the final approval information, and compare it with the modification details. I want to know whether the application workflow and parcel modification evidence agree.
+A: <div><strong>1. Investigate application 2026/0158/02/000002, associated with survey number 137 and patta 4295. This appears in both the correction-modification workflow and the UAREG modification records. Trace the chronological desk recommendations, remarks and dates, identify the final approval information</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/000002 (parcel modification)</h3><span class='data-table-count'>6 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Survey no / sub-division no</td><td>137 / 0</td></tr><tr><td>[op 01, slno 1] Patta no</td><td>4295</td></tr><tr><td>[op 01, slno 1] Remarks</td><td>not recorded / TR.NO/2026/0158/02/000002-2026-01-01 13:48:42.233   AS PER PROCEEDINGS BY THE REVENUE DIVISIONAL OFFICER CENTRAL CHENNAI DIVISION RC NO  A5/5715/2025 DATED 09.10.2025</td></tr><tr><td>[op 04, slno 1] Survey no / sub-division no</td><td>137 / 0</td></tr><tr><td>[op 04, slno 1] Patta no</td><td>4295</td></tr><tr><td>[op 04, slno 1] Remarks</td><td>not recorded / TR.NO/2020/0167/02/002723-2020-09-09 16:06:51.121 Settlement File No : 2138/2020 Settlement Approval Date : 2020-03-02</td></tr></tbody></table></div></div>
+
+<div><strong>2. compare it with the modification details. I want to know whether the application workflow and parcel modification evidence agree</strong></div>
+0158 (Modification / Anadeenam): 22 files (2 rejected); 0167 (TSLR Settlement - Owner Entry): 0 files (0 rejected). 0158 has 22 more.
+
+--- Turn 2 (1.39s, http=200) ---
+Q: When did the SIS recommendation occur?
+A: <div class='table-intro'>No full-field patta transfer record is held for application 2026/0158/02/000002. Only an NISD (0153) file carries one.</div>
+
+--- Turn 3 (0.47s, http=200) ---
+Q: What happened after that at the ZDT, SD and DIS stages?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/000002: Service 0158 - Modification / Anadeenam</h3><span class='data-table-count'>39 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Status</td><td>approved (Completed)</td></tr><tr><td>Submitted</td><td>2026-01-01</td></tr><tr><td>Survey / sub-division</td><td>137 / 0</td></tr><tr><td>Ward / block</td><td>001 / 0026</td></tr><tr><td>Channel</td><td>CSC</td></tr><tr><td>Patta no</td><td>4295</td></tr><tr><td>Last updated</td><td>2026-01-27 15:06</td></tr><tr><td colspan='2'><strong>Correction / modification workflow</strong></td></tr><tr><td>Reason code</td><td>08</td></tr><tr><td>SIS</td><td>Recommended — Recommended (2026-01-19)</td></tr><tr><td>ZDT</td><td>Recommended — Recommended (2026-01-20)</td></tr><tr><td>SD</td><td>Recommended — recommended (2026-01-21)</td></tr><tr><td>DIS</td><td>Recommended — recommended (2026-01-21)</td></tr><tr><td>Tahsildar</td><td>Recommended — Recommened (2026-01-21)</td></tr><tr><td>RDO</td><td>Recommended — Approved (2026-01-27)</td></tr><tr><td colspan='2'>private change N</td></tr><tr><td colspan='2'><strong>Workflow steps</strong></td></tr><tr><td>1</td><td>Intake (role 43) → SIS  2026-01-01</td></tr><tr><td>2</td><td>SIS → ZDT / Tahsildar  2026-01-19  [Y]</td></tr><tr><td>3</td><td>ZDT / Tahsildar → SIS  2026-01-20  [Y]</td></tr><tr><td>4</td><td>SIS → SIS  2026-01-21  [Y]</td></tr><tr><td>5</td><td>SIS → SD (Senior Draughtsman)  2026-01-21  [Y]</td></tr><tr><td>6</td><td>SD (Senior Draughtsman) → DIS  2026-01-21  [Y]</td></tr><tr><td>7</td><td>DIS → Closed  2026-01-27  [Y]</td></tr><tr><td colspan='2'><strong>Parcel being modified</strong></td></tr><tr><td>Survey / sub-division</td><td>137 / 0  (old survey 21/3A1A1A1 PT)</td></tr><tr><td>Patta no</td><td>4295</td></tr><tr><td>Extent</td><td>0 ha 2 ares 32 sq.m = 232 sq.m</td></tr><tr><td>Land type code</td><td>2</td></tr><tr><td>Land use code</td><td>99</td></tr><tr><td>Primary soil code</td><td>7</td></tr><tr><td>Tax per hectare</td><td>1.87</td></tr><tr><td>Modify operation</td><td>01</td></tr><tr><td>Remarks</td><td>TR.NO/2026/0158/02/000002-2026-01-01 13:48:42.233   AS PER PROCEEDINGS BY THE REVENUE DIVISIONAL OFFICER CENTRAL CHENNAI DIVISION RC NO  A5/5715/2025 DATED 09.1</td></tr><tr><td>Survey / sub-division</td><td>137 / 0  (old survey 21/3A1A1A1 PT)</td></tr><tr><td>Patta no</td><td>4295</td></tr><tr><td>Extent</td><td>0 ha 2 ares 32 sq.m = 232 sq.m</td></tr><tr><td>Land type code</td><td>2</td></tr><tr><td>Land use code</td><td>99</td></tr><tr><td>Primary soil code</td><td>7</td></tr><tr><td>Tax per hectare</td><td>1.87</td></tr><tr><td>Modify operation</td><td>04</td></tr><tr><td>Remarks</td><td>TR.NO/2020/0167/02/002723-2020-09-09 16:06:51.121 Settlement File No : 2138/2020 Settlement Approval Date : 2020-03-02</td></tr><tr><td colspan='2'><strong>Owner(s) in the modification</strong></td></tr><tr><td colspan='2'>கே.சீனிவாசன் (கே. நரசிம்மாச்சாரி)</td></tr><tr><td colspan='2'>ரகுராமன் (ஜெகன்நாதன்)</td></tr><tr><td colspan='2'>கே.சீனிவாசன் (கே. நரசிம்மாச்சாரி)</td></tr><tr><td colspan='2'>முரளிதரன் (ஜெகன்நாதன்)</td></tr><tr><td colspan='2'>கே.சீனிவாசன் (கே. நரசிம்மாச்சாரி)</td></tr><tr><td colspan='2'>ரகுராமன் (ஜெகன்நாதன்)</td></tr></tbody></table></div></div>
+
+--- Turn 4 (0.46s, http=200) ---
+Q: Which later stage recorded the final approval, and on what date?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/000002: Service 0158 - Modification / Anadeenam</h3><span class='data-table-count'>39 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Status</td><td>approved (Completed)</td></tr><tr><td>Submitted</td><td>2026-01-01</td></tr><tr><td>Survey / sub-division</td><td>137 / 0</td></tr><tr><td>Ward / block</td><td>001 / 0026</td></tr><tr><td>Channel</td><td>CSC</td></tr><tr><td>Patta no</td><td>4295</td></tr><tr><td>Last updated</td><td>2026-01-27 15:06</td></tr><tr><td colspan='2'><strong>Correction / modification workflow</strong></td></tr><tr><td>Reason code</td><td>08</td></tr><tr><td>SIS</td><td>Recommended — Recommended (2026-01-19)</td></tr><tr><td>ZDT</td><td>Recommended — Recommended (2026-01-20)</td></tr><tr><td>SD</td><td>Recommended — recommended (2026-01-21)</td></tr><tr><td>DIS</td><td>Recommended — recommended (2026-01-21)</td></tr><tr><td>Tahsildar</td><td>Recommended — Recommened (2026-01-21)</td></tr><tr><td>RDO</td><td>Recommended — Approved (2026-01-27)</td></tr><tr><td colspan='2'>private change N</td></tr><tr><td colspan='2'><strong>Workflow steps</strong></td></tr><tr><td>1</td><td>Intake (role 43) → SIS  2026-01-01</td></tr><tr><td>2</td><td>SIS → ZDT / Tahsildar  2026-01-19  [Y]</td></tr><tr><td>3</td><td>ZDT / Tahsildar → SIS  2026-01-20  [Y]</td></tr><tr><td>4</td><td>SIS → SIS  2026-01-21  [Y]</td></tr><tr><td>5</td><td>SIS → SD (Senior Draughtsman)  2026-01-21  [Y]</td></tr><tr><td>6</td><td>SD (Senior Draughtsman) → DIS  2026-01-21  [Y]</td></tr><tr><td>7</td><td>DIS → Closed  2026-01-27  [Y]</td></tr><tr><td colspan='2'><strong>Parcel being modified</strong></td></tr><tr><td>Survey / sub-division</td><td>137 / 0  (old survey 21/3A1A1A1 PT)</td></tr><tr><td>Patta no</td><td>4295</td></tr><tr><td>Extent</td><td>0 ha 2 ares 32 sq.m = 232 sq.m</td></tr><tr><td>Land type code</td><td>2</td></tr><tr><td>Land use code</td><td>99</td></tr><tr><td>Primary soil code</td><td>7</td></tr><tr><td>Tax per hectare</td><td>1.87</td></tr><tr><td>Modify operation</td><td>01</td></tr><tr><td>Remarks</td><td>TR.NO/2026/0158/02/000002-2026-01-01 13:48:42.233   AS PER PROCEEDINGS BY THE REVENUE DIVISIONAL OFFICER CENTRAL CHENNAI DIVISION RC NO  A5/5715/2025 DATED 09.1</td></tr><tr><td>Survey / sub-division</td><td>137 / 0  (old survey 21/3A1A1A1 PT)</td></tr><tr><td>Patta no</td><td>4295</td></tr><tr><td>Extent</td><td>0 ha 2 ares 32 sq.m = 232 sq.m</td></tr><tr><td>Land type code</td><td>2</td></tr><tr><td>Land use code</td><td>99</td></tr><tr><td>Primary soil code</td><td>7</td></tr><tr><td>Tax per hectare</td><td>1.87</td></tr><tr><td>Modify operation</td><td>04</td></tr><tr><td>Remarks</td><td>TR.NO/2020/0167/02/002723-2020-09-09 16:06:51.121 Settlement File No : 2138/2020 Settlement Approval Date : 2020-03-02</td></tr><tr><td colspan='2'><strong>Owner(s) in the modification</strong></td></tr><tr><td colspan='2'>கே.சீனிவாசன் (கே. நரசிம்மாச்சாரி)</td></tr><tr><td colspan='2'>ரகுராமன் (ஜெகன்நாதன்)</td></tr><tr><td colspan='2'>கே.சீனிவாசன் (கே. நரசிம்மாச்சாரி)</td></tr><tr><td colspan='2'>முரளிதரன் (ஜெகன்நாதன்)</td></tr><tr><td colspan='2'>கே.சீனிவாசன் (கே. நரசிம்மாச்சாரி)</td></tr><tr><td colspan='2'>ரகுராமன் (ஜெகன்நாதன்)</td></tr></tbody></table></div></div>
+
+--- Turn 5 (1.65s, http=200) ---
+Q: Can you identify the approval file reference from the UAREG table and compare its date with the final workflow date?
+A: <div><strong>1. Can you identify the approval file reference from the UAREG table</strong></div>
+<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/000002 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Approval file no / date</td><td>A5/5715/2025 / 2026-01-27</td></tr><tr><td>[op 04, slno 1] Approval file no / date</td><td>not recorded / not recorded</td></tr></tbody></table></div></div>
+
+<div><strong>2. compare its date with the final workflow date</strong></div>
+0158 (Modification / Anadeenam): 22 files (2 rejected); 0167 (TSLR Settlement - Owner Entry): 0 files (0 rejected). 0158 has 22 more.
+
+
+########## CHAIN: ConfusingQuestions_block1 (session 9439e786-16bf-491f-b995-dee0ca59c6cc) ##########
+
+--- Turn 1 (0.49s, http=200) ---
+Q: Investigate 2026/0154/02/012766.
+A: Here are the details for 2026/0154/02/012766. Type: ISD, Status: Approved, Stage: COMPLETED, Applicant: Dhanalashmi, Survey No: 76.
+
+--- Turn 2 (1.82s, http=200) ---
+Q: The application contains multiple subdivision numbers, so how many applications are there?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>For application 2026/0154/02/012766</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Temporary sub-division numbers</td><td>2/T1, 2/T2</td></tr><tr><td>New (final) sub-division number</td><td>2, 4</td></tr></tbody></table></div></div>
+
+--- Turn 3 (0.61s, http=200) ---
+Q: There is a blank new patta number. Does that mean the application was rejected?
+A: <div class='table-intro'>No full-field patta transfer record is held for application 2026/0154/02/012766. Only an NISD (0153) file carries one.</div>
+
+--- Turn 4 (0.45s, http=200) ---
+Q: The application shows a visit date but I cannot see a completed visit. Did someone actually visit?
+A: <div class='table-intro'><strong>Completed Field Visits</strong>: Found <strong>10</strong> field visit(s)</div><table class='data-table'><thead><tr><th>Application No.</th><th>Survey No.</th><th>Sub-Divisions</th><th>Block</th><th>Type</th><th>Status</th><th>Scheduled Date</th></tr></thead><tbody><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/012766')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/012766</a></td><td>76</td><td>76/4, 76/2</td><td>0025</td><td>ISD</td><td>Completed</td><td>2026-08-25</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013642')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013642</a></td><td>103</td><td>103/11</td><td>0003</td><td>ISD</td><td>Completed</td><td>2026-09-01</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013710')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013710</a></td><td>54</td><td>54/4, 54/1, 54/3</td><td>0005</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/012834')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/012834</a></td><td>75</td><td>75/1, 75/4</td><td>0033</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013534')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013534</a></td><td>60</td><td>60/4, 60/3, 60/1</td><td>0050</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013180')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013180</a></td><td>72</td><td>72/4, 72/1</td><td>0007</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013567')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013567</a></td><td>26</td><td>26/7, 26/1</td><td>0002</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/013563')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013563</a></td><td>4</td><td>4/3, 4/1</td><td>0034</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/014646')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/014646</a></td><td>7</td><td>7/14, 7/1</td><td>0002</td><td>ISD</td><td>Completed</td><td>2026-09-18</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0154/02/014614')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/014614</a></td><td>13/1</td><td>13/1/6, 13/1/1</td><td>0008</td><td>ISD</td><td>Completed</td><td>2026-09-18</td></tr></tbody></table>
+
+
+########## CHAIN: StandaloneSample_A (session 5baad46a-238b-48b4-bd86-c3c6600bd9c0) ##########
+
+--- Turn 1 (0.23s, http=200) ---
+Q: Give me all NISD applications which have a rejected status, but separate those rejected due to missing linked documents from those with other recorded remarks. Include the survey number, subdivision, old patta number, final update date and workflow history. Don't invent a rejection reason when the remarks are blank.
+A: A subdivision recorded does not apply to any of the 19 application(s) that are NISD in your jurisdiction. (19 not applicable for this field.)
+
+
+########## CHAIN: StandaloneSample_B (session 220b8a96-5429-4d06-99c1-7b4e428f289c) ##########
+
+--- Turn 1 (0.64s, http=200) ---
+Q: The application contains multiple subdivision numbers, so how many applications are there?
+A: Please specify the application number you are asking about — for example 2026/0154/28/NNNNNN.
+
+
+########## CHAIN: StandaloneSample_C (session 965c0304-7a45-4b8f-b765-83b6ebb49859) ##########
+
+--- Turn 1 (0.46s, http=200) ---
+Q: What is the actual reason code for the rejection of 2026/0153/02/045586? Translate it into the reason.
+A: <div class='table-intro'>Reject reason code: the NISD application-information record has no such column  [2026/0153/02/045586]</div>
+
+
+########## CHAIN: StandaloneSample_D (session e1372450-5969-41b9-98d6-368659b0b94c) ##########
+
+--- Turn 1 (0.55s, http=200) ---
+Q: Are there applications where SIS recommended approval but a later desk recorded a rejection or a different recommendation? Compare the SIS and subsequent desk remarks without treating a recommendation as a final approval.
+A: <div class='table-intro'>Found <strong>38</strong> application(s) — showing the last 1:</div><table class='data-table'><thead><tr><th>Application No.</th><th>Type</th><th>Survey No.</th><th>Sub-Divisions</th><th>Status</th><th>Stage</th><th>Submitted</th><th>Ward</th><th>Block</th></tr></thead><tbody><tr><td><a href='javascript:void(0)' class='app-table-link' onclick="window.handleAppClick('2026/0153/02/049763')" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0153/02/049763</a></td><td>NISD</td><td>21</td><td>-</td><td>Approved</td><td>COMPLETED</td><td>2026-09-23</td><td>001</td><td>0007</td></tr></tbody></table>
+
+
+########## CHAIN: Tamil_block1 (session a9c209b2-2983-40dc-8dbf-bcdf41cbb88d) ##########
+
+--- Turn 1 (1.08s, http=200) ---
+Q: 2026/0154/02/012715 application-la rendu temporary subdivision irukka? Rendu area-vum thaniya kaami.
+A: <div class='table-intro'>தற்காலிக உட்பிரிவு எண்: 1/T1, 1/T2  [2026/0154/02/012715]</div>
+
+--- Turn 2 (0.71s, http=200) ---
+Q: Andha application-la old owner details-um new subdivision owner details-um compare pannunga.
+A: <div class='table-intro'>விண்ணப்பம் 2026/0154/02/012715-க்கு புதிய உரிமையாளர் பதிவு இல்லை. இந்த பதிவுகள் சில NISD (0153) மற்றும் 0165 கோப்புகளுக்கு மட்டுமே உள்ளன.</div>
+
+--- Turn 3 (0.78s, http=200) ---
+Q: Ippo second subdivision-ku enna new subdivision number assign pannirukanga?
+A: <div class='table-intro'>புதிய (இறுதி) உட்பிரிவு எண்: பதிவு செய்யப்படவில்லை.  [2026/0154/02/012715]</div>
+
+--- Turn 4 (0.51s, http=200) ---
+Q: Adhoda patta number enna?
+A: <div class='table-intro'>தற்போதுள்ள பட்டா எண்: 394  [2026/0154/02/012715]</div>
+
+
+########## CHAIN: Tamil_block2 (session 6cdbdfe5-7322-4790-b075-22a1d589f153) ##########
+
+--- Turn 1 (0.41s, http=200) ---
+Q: 2026/0153/02/045470-la application submit date-um registration date-um enna difference?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045470</h3><span class='data-table-count'>10 பதிவுகள்</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>புலம்</th><th>விவரம்</th></tr></thead><tbody class='table-body-rows'><tr><td>✔ பழைய பட்டா (மாற்றம்) vs பழைய உரிமையாளர் பட்டா</td><td>75100  |  75100</td></tr><tr><td colspan='2'>ZDT பட்டாவை ஒப்பிட புதிய உரிமையாளர் பதிவு இல்லை</td></tr><tr><td>பழைய பட்டா vs ZDT பட்டா</td><td>75100  |  பதிவில்லை</td></tr><tr><td colspan='2'>ZDT பட்டா இன்னும் வழங்கப்படவில்லை</td></tr><tr><td colspan='2'>ஒப்பிட புதிய உரிமையாளர் பதிவு இல்லை</td></tr><tr><td>பழைய கதவு எண் vs புதிய</td><td>பதிவில்லை  |  பதிவில்லை</td></tr><tr><td>✔ பழைய தெரு vs தற்போதைய தெரு குறியீடு</td><td>0000  |  0000</td></tr><tr><td>✔ பழைய vs புதிய மொத்த வரி</td><td>0.00  |  0.00</td></tr><tr><td>வரி விகிதம்</td><td>பதிவில்லை</td></tr><tr><td colspan='2'>மொத்த வரி மாறவில்லை.</td></tr><tr><td colspan='2'>வாங்கிய பரப்பு பதிவில்லை; விண்ணப்ப பரப்பளவு 0 ha 2 ares 1 sq.m = 201 sq.m.</td></tr><tr><td>காரணம்</td><td>Sale deed; பதிவு ஆவணம்: R/17/1/11822/2026; வாரிசு சான்றிதழ்: பதிவில்லை; நீதிமன்ற ஆணை: பதிவில்லை.</td></tr><tr><td colspan='2'>Sale deed பதிவு செய்யப்பட்ட ஆவணம்; பதிவு ஆவண எண் பதிவாகியுள்ளது.</td></tr><tr><td colspan='2'>வாரிசு / நீதிமன்ற விவரங்கள் இல்லை; இது ஆவணம் மூலமான மாற்றத்துக்கு பொருந்தும்.</td></tr><tr><td>SIS பரிந்துரை</td><td>N; பரிவர்த்தனை நிலை: 02/06.</td></tr><tr><td colspan='2'>குழு எண்கள் காலி; ஒப்பிட எதுவும் இல்லை</td></tr><tr><td>உரிமையாளர் திருத்த காரண குறியீடு</td><td>பதிவில்லை</td></tr><tr><td>நேரடி மாற்றம்</td><td>பதிவில்லை; வகை: பதிவில்லை</td></tr><tr><td colspan='2'>(✔ பொருந்தும், ✘ வேறுபடும், – ஒப்பிட இயலாது)</td></tr></tbody></table></div></div>
+
+--- Turn 2 (0.72s, http=200) ---
+Q: Andha application reject aana exact reason enna? Workflow remarks-um transfer remarks-um compare pannu.
+A: <div class='table-intro'>மாற்றத்துக்கான காரணம்: Sale deed  [2026/0153/02/045470]</div>
+
+
+########## CHAIN: TestB_endtoend (session f260215d-f002-4125-8297-4f8201f61915) ##########
+
+--- Turn 1 (0.65s, http=200) ---
+Q: Investigate 2026/0158/02/001804. The register says it is still open, but the correction-modification information has positive recommendations and an Approved remark.
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Remarks</td><td>not recorded / TR.NO/2026/0158/02/001804-2026-09-08 17:05:13.421   Proceeding by Commissioner of Land Reforms Proc No J2/1788/2026 dated 09.03.2026</td></tr><tr><td>[op 04, slno 1] Remarks</td><td>தீ.ஏ.நஞ்சை.தரிசு / not recorded</td></tr></tbody></table></div></div>
+
+--- Turn 2 (120.56s, http=200) ---
+Q: Tell me which table says what.
+A: The model stopped responding, so this reply was cut short. Please ask again.
+
+--- Turn 3 (3.71s, http=200) ---
+Q: Which was the last workflow action?
+A: Workflow history for 2026/0158/02/001804 (6 step(s)):
+  1. 2026-09-08 — Intake → Sub Inspector Surveyor
+  2. 2026-09-08 — Sub Inspector Surveyor → Zonal Deputy Tahsildar [recommended]
+  3. 2026-09-16 — Zonal Deputy Tahsildar → Sub Inspector Surveyor [recommended]
+  4. 2026-09-18 — Sub Inspector Surveyor → Sub Inspector Surveyor [recommended]
+  5. 2026-09-22 — Sub Inspector Surveyor → Senior Draughtsman [recommended]
+  6. 2026-09-23 — Senior Draughtsman → Deputy Inspector Surveyor [recommended]
+Currently at: Deputy Inspector Surveyor (status pending, stage Open).
+
+--- Turn 4 (120.81s, http=200) ---
+Q: What did the Tahsildar record?
+A: The model stopped responding, so this reply was cut short. Please ask again.
+
+--- Turn 5 (0.36s, http=200) ---
+Q: Does the Approved remark mean the full application is closed?
+A: <div class='table-intro'>No remark is recorded on the workflow of this application (a step with no note, or just &#x27;-&#x27;, is not a remark).</div>
+
+--- Turn 6 (3.87s, http=200) ---
+Q: Check the UAREG table too.
+A: I'm not sure what you mean. Please ask about an application, survey number, service, field visit, or workflow.
+
+--- Turn 7 (0.8s, http=200) ---
+Q: Why are there two operation rows?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Operation code</td><td>01 (a code the register does not define)</td></tr><tr><td>[op 04, slno 1] Operation code</td><td>04 (a code the register does not define)</td></tr></tbody></table></div></div>
+
+--- Turn 8 (0.87s, http=200) ---
+Q: Which value is the current survey number?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Survey no / sub-division no</td><td>161 / 0</td></tr><tr><td>[op 04, slno 1] Survey no / sub-division no</td><td>161 / 0</td></tr></tbody></table></div></div>
+
+--- Turn 9 (1.06s, http=200) ---
+Q: Is there an approval-file reference?
+A: <div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Approval file no / date</td><td>not recorded / not recorded</td></tr><tr><td>[op 04, slno 1] Approval file no / date</td><td>not recorded / not recorded</td></tr></tbody></table></div></div>
+
+--- Turn 10 (1.16s, http=200) ---
+Q: What information is still missing before you can definitively say it is completed?
+A: <div class='table-intro'>No application-information record is held for 2026/0158/02/001804.</div>

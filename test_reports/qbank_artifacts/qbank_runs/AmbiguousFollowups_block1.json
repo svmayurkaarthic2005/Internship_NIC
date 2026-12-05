@@ -1,0 +1,48 @@
+{
+  "chain": "AmbiguousFollowups_block1",
+  "session_id": "85fcbc11-898b-4609-9377-73230912ca4f",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "Compare 2026/0153/02/045470 and 2026/0153/02/045472. Both appear to have been submitted around the same time. Compare their survey numbers, subdivisions, old patta numbers, registration deed references, final statuses and rejection remarks.",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045470</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>✔ Old patta (transfer) vs old owner&#x27;s patta</td><td>75100  |  75100</td></tr><tr><td colspan='2'>the ZDT patta is not issued yet, so it cannot be compared</td></tr><tr><td colspan='2'>no new-owner record to compare survey / sub-division with</td></tr><tr><td>Reason</td><td>Sale deed; registration document: R/17/1/11822/2026 (Ambattur, 28-08-2026); succession / legal-heir certificate: not recorded; court order: not recorded.</td></tr><tr><td colspan='2'>A sale deed is a registered document, so a registration document number is expected -- it is recorded.</td></tr><tr><td colspan='2'>No succession, legal-heir or court-order details are recorded, which is consistent with a transfer by deed rather than by inheritance or court order.</td></tr><tr><td colspan='2'>(✔ match, ✘ differs, – not comparable)</td></tr></tbody></table></div></div>",
+      "latency_s": 2.54,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "What about the other one?",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045470</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>✔ Old patta (transfer) vs old owner&#x27;s patta</td><td>75100  |  75100</td></tr><tr><td colspan='2'>the ZDT patta is not issued yet, so it cannot be compared</td></tr><tr><td colspan='2'>no new-owner record to compare survey / sub-division with</td></tr><tr><td>Reason</td><td>Sale deed; registration document: R/17/1/11822/2026 (Ambattur, 28-08-2026); succession / legal-heir certificate: not recorded; court order: not recorded.</td></tr><tr><td colspan='2'>A sale deed is a registered document, so a registration document number is expected -- it is recorded.</td></tr><tr><td colspan='2'>No succession, legal-heir or court-order details are recorded, which is consistent with a transfer by deed rather than by inheritance or court order.</td></tr><tr><td colspan='2'>(✔ match, ✘ differs, – not comparable)</td></tr></tbody></table></div></div>",
+      "latency_s": 0.67,
+      "http_status": 200
+    },
+    {
+      "turn": 3,
+      "question": "Which one was submitted first?",
+      "answer": "The Submission Date for 2026/0153/02/045470 is: 2026-08-29",
+      "latency_s": 0.35,
+      "http_status": 200
+    },
+    {
+      "turn": 4,
+      "question": "Was that the rejected one?",
+      "answer": "Yes — 2026/0153/02/045470 is rejected.",
+      "latency_s": 0.35,
+      "http_status": 200
+    },
+    {
+      "turn": 5,
+      "question": "What was the reason for that?",
+      "answer": "The Declared Reason for 2026/0153/02/045470 is: sale",
+      "latency_s": 0.3,
+      "http_status": 200
+    },
+    {
+      "turn": 6,
+      "question": "No, I meant the update date, not submission date.",
+      "answer": "<div><strong>1. No, I mean the update date</strong></div>\nUnderstood. If the details for application 2026/0153/02/045470 seemed incorrect, please let me know which field you would like me to re-verify against the official database (such as current status, applicant name, or documents).\n\n<div><strong>2. not submission date</strong></div>\n<div class='table-intro'>Submitted: 2026-08-29 13:33:34  [2026/0153/02/045470]</div>",
+      "latency_s": 0.63,
+      "http_status": 200
+    }
+  ]
+}

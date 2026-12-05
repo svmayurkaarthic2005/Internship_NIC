@@ -36,7 +36,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from sqlalchemy import delete, select, text as sql_text
+from sqlalchemy import delete, func, select, text as sql_text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -257,8 +257,8 @@ def build_chunks(filename: str, segments: Sequence[Segment],
 # ─────────────────────────────────────────────────────────────────────────────
 
 async def _embed_chunks(texts: Sequence[str]) -> List[Optional[List[float]]]:
-    """Embed chunk texts, or return Nones. An embedding failure never fails an
-    upload: retrieval falls back to the lexical score, which needs no Ollama."""
+    """Embed chunk texts, or return Nones. No longer called by `save_document` (P3.6.5: upload never waits for
+    Ollama; see `index_document_background`). Kept for callers/tests that patch it."""
     if not settings.UPLOAD_EMBEDDINGS_ENABLED or not texts:
         return [None] * len(texts)
     try:
@@ -361,8 +361,9 @@ async def save_document(
 
         if extracted.status == doc_extract.STATUS_OK:
             chunks = build_chunks(filename, extracted.segments)
-            vectors = await _embed_chunks([c[0] for c in chunks])
-            for i, ((body, location), vector) in enumerate(zip(chunks, vectors)):
+            # P3.6.5: vectors are NOT computed here. The upload returns as soon as the text is stored; the
+            # NULL-vector chunks are the persistent pending work that background indexing (and the sweep) picks up.
+            for i, (body, location) in enumerate(chunks):
                 db.add(AttachmentChunk(
                     document_id=doc.id,
                     officer_id=oid,
@@ -373,7 +374,7 @@ async def save_document(
                     char_count=len(body),
                     location=location,
                     citation=citation_label(filename, location) or filename,
-                    embedding=vector,
+                    embedding=None,
                 ))
             doc.chunk_count = len(chunks)
 
@@ -576,6 +577,149 @@ async def cleanup_expired(db: AsyncSession) -> int:
     return len(ids)
 
 
+# ── Vector indexing state (P3.6.4) ───────────────────────────────────────────
+# Extraction and vector indexing are two separate facts. An upload's text chunks are committed with the upload;
+# a chunk's vector is NULL when the embedding service was unavailable at that moment. The state is DERIVED
+# from the rows (chunks with / without a vector), so it can never go stale or claim "indexed" while a vector
+# is missing. Retrieval keeps working meanwhile: the evidence floor is lexical and needs no vector.
+_MAX_RESUME_ATTEMPTS = 20          # per document, per process; the retention window (15 min) bounds it too
+_resume_attempts: Dict[str, int] = {}
+
+
+_indexing_now: set = set()          # documents being embedded in THIS process (the DB stays the source of truth)
+_index_sem: Optional[asyncio.Semaphore] = None
+
+
+def _sem() -> asyncio.Semaphore:
+    global _index_sem
+    if _index_sem is None:
+        _index_sem = asyncio.Semaphore(max(1, settings.UPLOAD_INDEX_MAX_CONCURRENT_DOCS))
+    return _index_sem
+
+
+async def indexing_status(db: AsyncSession, doc_id: Any) -> Dict[str, Any]:
+    """{"state"/"status": indexed | in_progress | pending | partial | failed | disabled | not_applicable, counts}.
+
+    Derived from the rows (chunks with / without a vector); "in_progress" and "failed" add this process's view of
+    a running job / an exhausted retry budget, and fall back to pending/partial after a restart (the sweep resumes)."""
+    doc_id = _as_uuid(doc_id) or doc_id
+    total, embedded = (await db.execute(
+        select(func.count(AttachmentChunk.id), func.count(AttachmentChunk.embedding))
+        .where(AttachmentChunk.document_id == doc_id))).one()
+    pending = total - embedded
+    key = str(doc_id)
+    if total == 0:
+        state = "not_applicable"
+    elif pending == 0:
+        state = "indexed"
+    elif not settings.UPLOAD_EMBEDDINGS_ENABLED:
+        state = "disabled"
+    elif key in _indexing_now:
+        state = "in_progress"
+    elif _resume_attempts.get(key, 0) >= _MAX_RESUME_ATTEMPTS:
+        state = "failed"
+    else:
+        state = "pending" if embedded == 0 else "partial"
+    return {"state": state, "status": state, "chunks": int(total), "embedded": int(embedded), "pending": int(pending)}
+
+
+async def resume_indexing(db: AsyncSession, doc_id: Any, *, max_attempts: int = 1,
+                          batch_size: Optional[int] = None) -> Dict[str, Any]:
+    """Embed the chunks of one attachment that still have no vector, and only those.
+
+    Idempotent and duplicate-free by construction: it UPDATEs existing chunk rows (never inserts) and only
+    where the vector is still NULL, so two concurrent resumes (even from two processes) or a repeat after success
+    change nothing. In-process, a second caller for the same document returns at once (`skipped`). Each batch
+    commits on its own, so partial progress survives a failure or a shutdown; a cancelled run leaves the rest NULL.
+    Transient failures follow the bounded batch policy (`max_attempts`); a permanent failure stops retrying."""
+    from backend.services import embeddings as emb
+    doc_id = _as_uuid(doc_id) or doc_id
+    key = str(doc_id)
+    if key in _indexing_now:                       # check-and-claim with no await between them (one event loop)
+        st = await indexing_status(db, doc_id)
+        st.update({"resumed": 0, "error": None, "skipped": True})
+        return st
+    _indexing_now.add(key)
+    resumed, error = 0, None
+    try:
+        doc = await db.get(ChatAttachment, doc_id)
+        if doc is None or not doc.is_active or doc.expires_at <= datetime.now(timezone.utc):
+            return {"state": "gone", "status": "gone", "chunks": 0, "embedded": 0, "pending": 0, "resumed": 0}
+        bs = max(1, batch_size or settings.EMBED_BATCH_SIZE)
+        while True:
+            rows = (await db.execute(
+                select(AttachmentChunk.id, AttachmentChunk.content)
+                .where(AttachmentChunk.document_id == doc_id, AttachmentChunk.embedding.is_(None))
+                .order_by(AttachmentChunk.chunk_index).limit(bs))).all()
+            if not rows:
+                break
+            try:
+                vectors = await emb.embed_batch_async([r[1] for r in rows], max_attempts=max_attempts)
+            except emb.EmbeddingRetriesExhausted:
+                error = "embedding service unavailable"
+                _resume_attempts[key] = _resume_attempts.get(key, 0) + 1
+                break
+            except Exception as exc:
+                error = f"permanent: {type(exc).__name__}"
+                _resume_attempts[key] = _MAX_RESUME_ATTEMPTS      # retrying cannot help
+                break
+            for (cid, _), vec in zip(rows, vectors):
+                await db.execute(update(AttachmentChunk)
+                                 .where(AttachmentChunk.id == cid, AttachmentChunk.embedding.is_(None))
+                                 .values(embedding=vec))
+            await db.commit()
+            resumed += len(rows)
+    finally:
+        _indexing_now.discard(key)
+    status = await indexing_status(db, doc_id)
+    status.update({"resumed": resumed, "error": error})
+    if status["state"] == "indexed":
+        _resume_attempts.pop(key, None)
+        if resumed:
+            logger.info("attachment_indexing_completed", document_id=key, chunks=resumed)
+    return status
+
+
+async def index_document_background(session_factory, doc_id: Any) -> None:
+    """Background indexing of one just-uploaded document (scheduled by the upload endpoint after its response).
+
+    Own DB session, bounded concurrency (`UPLOAD_INDEX_MAX_CONCURRENT_DOCS`), the bounded batch retry policy.
+    Never raises: whatever it does not finish stays NULL-vectored and is picked up by the sweep."""
+    if not settings.UPLOAD_EMBEDDINGS_ENABLED:
+        return
+    try:
+        async with _sem():
+            async with session_factory() as db:
+                await resume_indexing(db, doc_id, max_attempts=settings.EMBED_BATCH_MAX_ATTEMPTS)
+    except asyncio.CancelledError:
+        logger.info("attachment_indexing_interrupted", document_id=str(doc_id))
+        raise
+    except Exception as exc:
+        logger.warning("attachment_indexing_background_failed", document_id=str(doc_id), error=type(exc).__name__, exc_info=True)
+
+
+async def resume_pending_indexing(session_factory, max_docs: int = 3) -> int:
+    """One sweep: resume indexing for up to `max_docs` live attachments that have unindexed chunks. Skipped while
+    the interactive fast-fail window is open (the service is known to be down); returns documents completed."""
+    from backend.services import embeddings as emb
+    if not settings.UPLOAD_EMBEDDINGS_ENABLED or emb.window_open():
+        return 0
+    async with session_factory() as db:
+        ids = [r[0] for r in (await db.execute(
+            select(AttachmentChunk.document_id).join(ChatAttachment, ChatAttachment.id == AttachmentChunk.document_id)
+            .where(AttachmentChunk.embedding.is_(None), ChatAttachment.is_active.is_(True),
+                   ChatAttachment.expires_at > datetime.now(timezone.utc))
+            .distinct().limit(max_docs))).all()]
+        done = 0
+        for doc_id in ids:
+            n = _resume_attempts.get(str(doc_id), 0)
+            if n >= _MAX_RESUME_ATTEMPTS:
+                continue
+            if (await resume_indexing(db, doc_id)).get("state") == "indexed":
+                done += 1
+        return done
+
+
 async def cleanup_forever(session_factory) -> None:
     """Sweep expired attachments on a timer, so retention holds without an upload."""
     import asyncio
@@ -585,6 +729,7 @@ async def cleanup_forever(session_factory) -> None:
             async with session_factory() as db:
                 await cleanup_expired(db)
                 await sweep_orphan_raw_files(db)
+            await resume_pending_indexing(session_factory)
         except Exception as exc:
             logger.warning(f"attachment sweep failed: {exc}")
 

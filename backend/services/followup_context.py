@@ -1410,6 +1410,7 @@ _AGGREGATE_RE = re.compile(
 
 _REFINE_RE = re.compile(
     r"\b(?:show|list|give|filter|keep)\s+(?:me\s+)?(?:only|just)\b"
+    r"|^\s*filter\s+(?:the\s+|these\s+|those\s+)?(?:isd|nisd|approved|rejected|pending|overdue|completed)\b"
     r"|\bonly\s+(?:the\s+)?(?:isd|nisd|approved|rejected|pending|overdue)\b"
     r"|\bjust\s+(?:the\s+)?(?:isd|nisd|approved|rejected|pending|overdue)\b"
     # "from isd?" right after "from sro" continues the same "from <scope>"
@@ -2913,6 +2914,13 @@ def classify(message: str) -> str:
     # fragment... a long sentence... is a question in its own right."
     if len(words) <= 6 and _REFINE_RE.search(lowered):
         return FOLLOWUP_LIST_REFINE
+    # A bare Tamil-script status / channel fragment ("ஒப்புதல் பெற்றவை", "குடிமக்கள் போர்டல்") narrows the
+    # list exactly as "Approved" / "Citizen portal" do (Tamil is matched as substrings inside refinement()).
+    if len(words) <= 4 and re.search(r"[஀-௿]", text) and not re.search(
+            r"எத்தனை|எந்த|என்ன|ஏன்|எப்போ", text):
+        _r = refinement(text)
+        if _r["status"] or _r["submission_channel"]:
+            return FOLLOWUP_LIST_REFINE
     # "remove row 2" / "exclude the first one" / "drop 2026/0154/28/001167" --
     # an exclude-trigger word PLUS a row reference (ordinal, a run of rows, or
     # an application number) asks to drop that row from the table, not to
@@ -3164,6 +3172,8 @@ _TYPE_WORDS = {"isd": "ISD", "nisd": "NISD"}
 _STATUS_WORDS = {
     "approved": "approved", "rejected": "rejected", "pending": "pending",
     "in progress": "in_progress", "in-progress": "in_progress",
+    # "under process" is how an officer says a file is still open; the register's coarse status calls it pending.
+    "under process": "pending", "under processing": "pending", "in process": "pending",
     # "progres" (dropped trailing 's') should typo-correct to "progress" on
     # its own, but `_correct_typos` reads "progress" = "progres"+"s" as a
     # plural of "progres" (the same false-positive `_is_inflection` guard
@@ -3292,6 +3302,12 @@ _CHANNEL_PHRASES = (
     ("citizen", "citizen"),
 )
 
+# Tamil-script channel names, matched as SUBSTRINGS (never with a word boundary -- the virama trap).
+_CHANNEL_PHRASES_TA = (
+    ("குடிமக்கள்", "citizen"), ("குடிமகன்", "citizen"), ("சிஎஸ்சி", "CSC"),
+    ("பொது சேவை மையம்", "CSC"), ("சப் ரிஜிஸ்ட்ரார்", "sub_registrar"), ("சார்பதிவாளர்", "sub_registrar"),
+)
+
 
 # A negated status/type in a FOLLOW-UP fragment ("not approved", "except
 # ISD", "other than rejected ones"). `Resolution.status` /
@@ -3406,6 +3422,11 @@ def refinement(message: str) -> Dict[str, Optional[str]]:
         if re.search(rf"\b{re.escape(phrase)}\b", lowered):
             out["submission_channel"] = value
             break
+    if out["submission_channel"] is None:
+        for phrase, value in _CHANNEL_PHRASES_TA:
+            if phrase in lowered:
+                out["submission_channel"] = value
+                break
     return out
 
 
@@ -3913,6 +3934,12 @@ _PAIR_SUPERLATIVE_RE = re.compile(
     r"\bwhich\s+(?:one\s+)?(?:was|is|took|has)\b.{0,40}\b"
     r"(?:first|last|earliest|latest|oldest|newest|older|newer|longer|longest|faster|fastest|more|less|higher|lower)\b",
     re.IGNORECASE)
+# "What is the difference in their stages?" / "how do they differ?" / "differences between them":
+# a comparison of the pair, not a fresh question (it used to reach the LLM, which repeated the last answer).
+_PAIR_DIFFERENCE_RE = re.compile(
+    r"\bdifferen(?:ce|ces|t)\b.{0,40}\b(?:their|them|these|both|the\s+two)\b"
+    r"|\bhow\s+(?:do|are)\s+(?:they|these|the\s+two)\s+differ(?:ent)?\b"
+    r"|\b(?:their|the)\s+differences?\b", re.IGNORECASE)
 
 
 def _resolve_pair_reference(message: str, context: Optional[FollowupContext],
@@ -3952,7 +3979,7 @@ def _resolve_pair_reference(message: str, context: Optional[FollowupContext],
         pair = list(context.active_applications)
     text = (message or "").strip().rstrip(" ?.!")
     _prior = list((context.filters or {}).get("prior_pair") or [])
-    if len(pair) != 2 and _PAIR_BOTH_RE.search(text):
+    if len(pair) != 2 and (_PAIR_BOTH_RE.search(text) or _PAIR_DIFFERENCE_RE.search(text)):
         pair = _prior   # explicit "both" only (P3.3)
     if len(pair) != 2 and _PAIR_OTHER_RE.search(text) and _is_app_pair(_prior):
         # P3.4: "the other one" after an UNRELATED application became current -- other than what?
@@ -3967,7 +3994,7 @@ def _resolve_pair_reference(message: str, context: Optional[FollowupContext],
             language))
     if len(pair) != 2:
         return None
-    if _PAIR_BOTH_RE.search(text) or _PAIR_SUPERLATIVE_RE.search(text):
+    if _PAIR_BOTH_RE.search(text) or _PAIR_SUPERLATIVE_RE.search(text) or _PAIR_DIFFERENCE_RE.search(text):
         return Resolution(
             kind=FOLLOWUP_COMPARISON,
             is_comparison=True,

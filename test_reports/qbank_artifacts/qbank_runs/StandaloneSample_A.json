@@ -1,0 +1,13 @@
+{
+  "chain": "StandaloneSample_A",
+  "session_id": "5baad46a-238b-48b4-bd86-c3c6600bd9c0",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "Give me all NISD applications which have a rejected status, but separate those rejected due to missing linked documents from those with other recorded remarks. Include the survey number, subdivision, old patta number, final update date and workflow history. Don't invent a rejection reason when the remarks are blank.",
+      "answer": "A subdivision recorded does not apply to any of the 19 application(s) that are NISD in your jurisdiction. (19 not applicable for this field.)",
+      "latency_s": 0.23,
+      "http_status": 200
+    }
+  ]
+}

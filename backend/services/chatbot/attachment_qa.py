@@ -24,6 +24,7 @@ location is presented without a citation rather than with a guessed one.
 """
 from __future__ import annotations
 
+import functools
 import html
 import re
 from datetime import datetime, timezone
@@ -34,7 +35,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.config import settings
-from backend.models import ChatAttachment
+from backend.models import AttachmentChunk, ChatAttachment
 from backend.services import attachment_store, csv_ops, doc_extract
 from backend.services.attachment_store import Evidence
 from backend.services.security import wrap_untrusted_content
@@ -75,6 +76,9 @@ class AttachmentPlan:
     truncation_notes: List[str] = field(default_factory=list)
     num_predict: Optional[int] = None
     is_whole_doc: bool = False
+    # The chunks the prompt was built from (targeted answers only); the answer's source line is
+    # derived from the ones that actually contain the answer's values (P3.7.2).
+    evidence_pool: List[Evidence] = field(default_factory=list)
     # Extra structured context to persist beside this turn, read back by a
     # LATER turn's follow-up handler (e.g. the cross-check's own per-value
     # results, so "show only the invalid ones" has something to filter).
@@ -1370,6 +1374,91 @@ def _preview_text(doc, body: str, language: str) -> str:
         snippet = snippet[:900].rsplit(" ", 1)[0] + "…"
     head = f"{doc.filename} — opening text:" if not ta else f"{doc.filename} — தொடக்க உரை:"
     return f"{head}\n{snippet}"
+
+
+# ── Extractive summary (no model) ───────────────────────────────────────────
+# "Summary / overview / main points" asked in Tamil or Tanglish (or "brief overview" / "main points" in
+# English) is answered by SELECTING sentences that are in the document, in source order, labelled as an
+# extract. Nothing is paraphrased, so nothing can be invented, and no model is called (the local model's
+# Tamil summaries were slow, partial and copied raw text). "Summarize the entire document" in English keeps
+# its grounded LLM path.
+_EXTRACTIVE_SUMMARY_RE = re.compile(
+    r"சுருக்க|சாராம்சம்|முக்கிய\s*(?:புள்ளி|குறிப்பு|விஷய|தகவ)"
+    r"|\bsummary\s+(?:sollu|kudu|kaatu|kaattu)\b|\bsurukk?(?:am|a)\w*\b|\bmukkiya\s+(?:point|vishay|vishayam)\w*\b"
+    r"|\b(?:brief\s+)?overview\b|\b(?:main|key|important)\s+points?\b|\bgist\b|\btl;?dr\b"
+    r"|\b(?:tell|give)\s+(?:me\s+)?(?:it\s+)?(?:in\s+)?short\b|\bin\s+short\b",
+    re.IGNORECASE)
+_REPEAT_PART_RE = re.compile(r"^(?:please\s+)?(?:repeat|resend|show)\s+(?:me\s+)?(?:the\s+)?(?:last|previous|same|current)\s+part(?:\s+again)?[.!?]*$", re.IGNORECASE)
+_SENT_SPLIT_RE = re.compile(r"(?<=[.!?।])\s+(?=\S)")
+_IDENT_ONLY_RE = re.compile(r"^[A-Za-z0-9_\-/.:]+$")
+_SUMMARY_MAX_UNITS = 8
+_SUMMARY_MAX_CHARS = 1100
+
+
+def wants_extractive_summary(message: str) -> bool:
+    text = message or ""
+    if _is_verbatim_content_request(text) or is_outline_request(text):
+        return False
+    return bool(_EXTRACTIVE_SUMMARY_RE.search(text))
+
+
+def _summary_units(chunks: Sequence[Evidence]) -> List[Tuple[str, str, int]]:
+    """(text, citation, rank-in-segment) for every sentence-like unit, in source order, de-duplicated."""
+    units: List[Tuple[str, str, int]] = []
+    seen: set = set()
+    last_cite = None
+    rank = 0
+    for ev in _dedupe_ordered_chunks(chunks):
+        cite = ev.citation or ev.filename
+        if cite != last_cite:
+            last_cite, rank = cite, 0
+        for ln in (ev.content or "").splitlines():
+            for u in _SENT_SPLIT_RE.split(ln.strip()):
+                u = re.sub(r"^(?:[-*•]\s+)", "", u.strip())
+                key = u.lower()
+                # A lone identifier / marker token ("END_MARKER", a code) is not a statement.
+                if not u or key in seen or _IDENT_ONLY_RE.match(u) or not re.search(r"[^\W\d_]", u):
+                    continue
+                seen.add(key)
+                units.append((u, cite, rank))
+                rank += 1
+    return units
+
+
+def _select_summary_units(units: List[Tuple[str, str, int]]) -> List[int]:
+    """Indices of the units to show: each page/section's lead, then the most informative rest, source order."""
+    def score(i: int) -> float:
+        u, _c, rank = units[i]
+        s = 1.0
+        s += 2.0 if re.search(r"\d", u) else 0.0          # dates, quantities, identifiers
+        s += 1.0 if ":" in u else 0.0                      # "label: value" facts
+        s += 1.0 if rank == 0 else 0.0                     # the lead of its page / section
+        if len(u) <= 40 and not re.search(r"[\d:.]", u):   # a bare heading says little by itself
+            s -= 1.5
+        return s - i * 1e-6                                # stable: earlier wins a tie
+    picked: List[int] = []
+    total = 0
+    for i in sorted(range(len(units)), key=score, reverse=True):
+        if len(picked) >= _SUMMARY_MAX_UNITS or total + len(units[i][0]) > _SUMMARY_MAX_CHARS:
+            continue
+        picked.append(i)
+        total += len(units[i][0])
+    return sorted(picked)
+
+
+def _extractive_summary_text(doc, chunks: Sequence[Evidence], language: str) -> Optional[str]:
+    units = _summary_units(chunks)
+    if not units:
+        return None
+    ta = language in ("ta", "tanglish")
+    lines = [f"- {units[i][0]}" + (f" ({units[i][1].split(', ', 1)[-1]})" if units[i][1] and ", " in units[i][1] else "")
+             for i in _select_summary_units(units)]
+    head = (f"{doc.filename} — சுருக்கம் (ஆவணத்தில் உள்ள முக்கிய வரிகள் அப்படியே தேர்ந்தெடுக்கப்பட்டவை; புதிதாக எதுவும் சேர்க்கப்படவில்லை):"
+            if ta else
+            f"Summary of {doc.filename} (key sentences selected from the document, in order; nothing added):")
+    tail = ("\nமுழு உள்ளடக்கத்திற்கு 'முழு ஆவணத்தையும் காட்டு' எனக் கேளுங்கள்." if ta
+            else "\nAsk for \"show all content\" to see the whole document.")
+    return head + "\n" + "\n".join(lines) + tail
 
 
 def is_broad_request(message: str) -> bool:
@@ -3517,6 +3606,82 @@ def _single_entity_answer(entity: str, value: str, language: str) -> str:
     return f"The {entity} mentioned is {value}."
 
 
+# SIS statuses / actions / record words: they prove a question is about the register even when an
+# uploaded memo happens to contain them ("who signed patta 7585", "show completed applications").
+_SIS_ACTION_WORD_RE = re.compile(
+    r"^(?:sign\w*|signature\w*|appl(?:y|ied|ies)|visit\w*|inspect\w*|complet\w*|clos\w*|approv\w*|"
+    r"reject\w*|status|purpose|detail\w*|information|workload|dsc|tahsildar\w*|sketch\w*|"
+    r"submit\w*|recommend\w*|remark\w*|stage|workflow|desk|channel|csc|igrs|sro|can|"
+    r"pending|decid\w*|decision|escalat\w*|intake|document\w*)$", re.IGNORECASE)
+# "patta 7585", "survey number 1343": a register identifier, not a document fact
+_REGISTER_IDENT_RE = re.compile(
+    r"(?:patta|survey|sub[\s\-]?division|ward|town)\s*(?:no\.?|number|num)?\s*[:#-]?\s*\d{3,}", re.IGNORECASE)
+
+
+# Intents a document question is routinely mis-parsed as (no application number given: the SIS
+# handlers then ask for one, or show a survey card). Strong register intents (pending / ISD /
+# workload / listings ...) are never claimed here.
+_DOC_CLAIMABLE_INTENTS = frozenset({"survey_detail", "application_status"})
+
+
+@functools.lru_cache(maxsize=1)
+def _sis_vocabulary() -> frozenset:
+    """Every 3+ letter word of the SIS reference documents. A word the corpus uses ("only", "total",
+    "type", "block") says nothing about WHICH file a question is about."""
+    from pathlib import Path
+    words: set = set()
+    root = Path(__file__).resolve().parents[2] / "documents"
+    for f in root.glob("*.txt"):
+        try:
+            words |= set(re.findall(r"[a-z]{3,}", f.read_text(encoding="utf-8", errors="ignore").lower()))
+        except OSError:
+            continue
+    return frozenset(words)
+
+
+async def _distinctive_doc_hits(db: AsyncSession, officer_id: Any, session_id: str,
+                                message: str, docs: Sequence[ChatAttachment],
+                                intent: str = "survey_detail") -> List[ChatAttachment]:
+    """Active documents that carry EVERY non-register content word of the question.
+
+    "lantern", "token" are words no SIS handler knows; "survey", "block", numbers and generic
+    field words ("number", "count") are register vocabulary and prove nothing. A question with no
+    distinctive word, or whose distinctive words are not all in a document, claims nothing, so
+    ordinary register questions are untouched. Lexical only: no embedding call, so it can never
+    wait on Ollama."""
+    low = (message or "").lower()
+    if intent not in _DOC_CLAIMABLE_INTENTS:
+        return []
+    if (not low.strip() or _APPLICATION_NO_RE.search(message or "") or any(m in low for m in _DB_ONLY_MARKERS)
+            or _REGISTER_IDENT_RE.search(message or "")):
+        return []
+    store = attachment_store
+    words = []
+    for t in store._tokens(store.strip_filenames(message, [d.filename for d in docs])):
+        if (store._is_noise(t) or len(t) < 4 or t.isdigit() or _SIS_REGISTER_NOUN_RE.fullmatch(t)
+                or _SIS_ACTION_WORD_RE.match(t) or t in _sis_vocabulary() or store._is_generic_field_term(t)):
+            continue
+        # an inflection of register vocabulary ("numbered" -> "number") proves nothing either
+        if any(f != t and (f in _sis_vocabulary() or store._is_generic_field_term(f))
+               for f in store._word_forms(t)):
+            continue
+        words.append(t)
+    if not words:
+        return []
+    oid, sid = store._as_uuid(officer_id), store._as_uuid(session_id)
+    hits: List[ChatAttachment] = []
+    for d in docs:
+        rows = (await db.execute(
+            select(AttachmentChunk.content)
+            .where(AttachmentChunk.document_id == d.id, AttachmentChunk.officer_id == oid,
+                   AttachmentChunk.session_id == sid))).all()
+        raw = "\n".join(r[0] or "" for r in rows).lower()
+        tokenised = " ".join(store._tokens(raw))
+        if raw and all(any(store._present(a, tokenised, raw) for a in store._word_forms(w)) for w in words):
+            hits.append(d)
+    return hits
+
+
 async def plan_answer(
     db: AsyncSession,
     officer: Any,
@@ -3595,7 +3760,14 @@ async def plan_answer(
     )
 
     topic_active = False
+    claimed_docs: List[ChatAttachment] = []
     if not (targets_attachment(message, intent, docs) or _cc_first_turn or _doc_fv_query):
+        # P3.7.1: "what is the survey token for block 10?" parses as an SIS survey/block question
+        # (-> survey card, or the block-jurisdiction refusal) although the uploaded file is the only
+        # place "token" means anything. A question whose NON-register words all occur in an active
+        # document is about that document.
+        claimed_docs = await _distinctive_doc_hits(db, officer_id, session_id, message, docs, intent)
+    if not (claimed_docs or targets_attachment(message, intent, docs) or _cc_first_turn or _doc_fv_query):
         if (_APPLICATION_NO_RE.search(message or "")
                 or _is_register_shaped(message)
                 or intent != "general_query"
@@ -3610,7 +3782,7 @@ async def plan_answer(
     # the file just because a file is attached. Explicit signals -- the file's name,
     # a document word, an overview request, or a conversation already about the
     # file -- keep the grounded refusal.
-    explicit = bool(topic_active or explicit_attachment_signal(message, docs)
+    explicit = bool(topic_active or claimed_docs or explicit_attachment_signal(message, docs)
                     or await attachment_topic_active(db, session_id)
                     or (wants_enumeration(message) and not _SIS_REGISTER_NOUN_RE.search(message or "")))
 
@@ -3633,6 +3805,8 @@ async def plan_answer(
         prior_q = last_ctx.get("prior_question")
         if prior_q and not resolve_file_ordinal_pick(prior_q, docs) and not is_positional_only(message, [d.filename for d in docs]):
             message = prior_q
+    elif claimed_docs and len(claimed_docs) == 1:
+        selected = list(claimed_docs)
     elif refers_to_other_file(message) and len(docs) > 1:
         # "what about the other file?" — resolvable only when there is exactly
         # one other. With more, which "other" is meant is a real question, and
@@ -3832,24 +4006,49 @@ async def _answer_from_selected(
     # ── Pagination continuation: "Continue." after a multi-part full-text dump ──
     from backend.services.chatbot.orchestrator import _CONTINUATION_COMMAND_RE  # local import to avoid circular
     _is_continuation = bool(_CONTINUATION_COMMAND_RE.match((message or "").strip()))
-    if _is_continuation:
+    _is_repeat = bool(_REPEAT_PART_RE.match((message or "").strip()))
+    if _is_continuation or _is_repeat:
         last_ctx = await _get_last_assistant_attachment_context(db, session_id) or {}
         pagination = last_ctx.get("pagination") or {}
+        doc_ids_ctx = last_ctx.get("document_ids") or []
+        ta = language in ("ta", "tanglish")
+        ctx_docs = [d for d in selected if str(d.id) in doc_ids_ctx]
+        if pagination and doc_ids_ctx and not ctx_docs:
+            # The file the cursor belongs to is gone (expired / removed): never page another one, and
+            # keep naming the SAME file in the stored state so a second "Continue" says the same thing.
+            return AttachmentPlan(
+                kind=KIND_DETERMINISTIC,
+                text=("இந்த ஆவணம் இனி கிடைக்கவில்லை. மீண்டும் பதிவேற்றி, முழு உள்ளடக்கத்தைக் காட்டு என்று கேளுங்கள்."
+                      if ta else
+                      "The document I was displaying is no longer available. Please upload it again "
+                      "and ask for the full contents."),
+                sources=list(last_ctx.get("sources") or []), document_ids=list(doc_ids_ctx),
+                extra={"response_topic": "document_qa",
+                       "pagination": {**pagination, "has_more": False, "state": "unavailable"}})
+        if _is_repeat:
+            # Idempotent resend: the part the cursor is AT, again, without moving the cursor. The server
+            # cannot know a delivered part actually reached the browser, so the officer can ask for it.
+            if not (pagination and ctx_docs):
+                return None
+            all_chunks = await attachment_store.document_chunks(
+                db, officer_id, session_id, [d.id for d in ctx_docs])
+            if not all_chunks:
+                return None
+            text, coverage = render_content_dump(
+                ctx_docs, all_chunks, language, part_index=int(pagination.get("part_index") or 0))
+            _want, _have = pagination.get("start"), (coverage.get("pagination") or {}).get("start")
+            if _want and _have and tuple(_want) != tuple(_have):
+                text = ("எங்கு நிறுத்தினோம் என்பதை உறுதிப்படுத்த முடியவில்லை. முழு உள்ளடக்கத்தை மீண்டும் கேளுங்கள்." if ta else
+                        "I can no longer verify where that part started. Please ask for the full contents again.")
+                coverage = {"pagination": {**pagination, "has_more": False, "state": "unavailable"}}
+            return AttachmentPlan(
+                kind=KIND_DETERMINISTIC, text=text,
+                sources=[d.filename for d in ctx_docs], document_ids=[str(d.id) for d in ctx_docs],
+                citations=coverage.get("covered_citations", []), is_whole_doc=True,
+                extra={"response_topic": "document_qa", "prior_question": last_ctx.get("prior_question") or "",
+                       "coverage": coverage, "pagination": coverage.get("pagination", {})})
         if pagination.get("has_more"):
-            doc_ids_ctx = last_ctx.get("document_ids") or []
             prior_q = last_ctx.get("prior_question") or ""
-            # Match stored document ids to selected docs.
-            ctx_docs = [d for d in selected if str(d.id) in doc_ids_ctx]
-            if not ctx_docs:
-                # The file the cursor belongs to is gone (expired / removed): never page another one.
-                ta = language in ("ta", "tanglish")
-                return AttachmentPlan(
-                    kind=KIND_DETERMINISTIC,
-                    text=("இந்த ஆவணம் இனி கிடைக்கவில்லை. மீண்டும் பதிவேற்றி, முழு உள்ளடக்கத்தைக் காட்டு என்று கேளுங்கள்."
-                          if ta else
-                          "The document I was displaying is no longer available. Please upload it again "
-                          "and ask for the full contents."),
-                    sources=[d.filename for d in selected], document_ids=[str(d.id) for d in selected])
             all_chunks = await attachment_store.document_chunks(
                 db, officer_id, session_id, [d.id for d in ctx_docs])
             if all_chunks:
@@ -3862,14 +4061,15 @@ async def _answer_from_selected(
                 _expect = pagination.get("next")
                 _got = (coverage.get("pagination") or {}).get("start")
                 if _expect and _got and (_expect.get("page"), _expect.get("offset", 0)) != tuple(_got):
-                    ta = language in ("ta", "tanglish")
                     return AttachmentPlan(
                         kind=KIND_DETERMINISTIC,
                         text=("எங்கு நிறுத்தினோம் என்பதை உறுதிப்படுத்த முடியவில்லை. முழு உள்ளடக்கத்தை மீண்டும் கேளுங்கள்."
                               if ta else
                               "I can no longer verify where the last part ended. Please ask for the full "
                               "contents again."),
-                        sources=[d.filename for d in ctx_docs], document_ids=[str(d.id) for d in ctx_docs])
+                        sources=[d.filename for d in ctx_docs], document_ids=[str(d.id) for d in ctx_docs],
+                        extra={"response_topic": "document_qa",
+                               "pagination": {**pagination, "has_more": False, "state": "unavailable"}})
                 return AttachmentPlan(
                     kind=KIND_DETERMINISTIC, text=text,
                     sources=[d.filename for d in ctx_docs],
@@ -3884,17 +4084,21 @@ async def _answer_from_selected(
                         "coverage": coverage,
                         "pagination": coverage.get("pagination", {}),
                     })
-        elif pagination.get("total_parts", 1) > 1 and not pagination.get("has_more"):
-            # Officer typed "continue" after the final part was already shown.
-            ta = language in ("ta", "tanglish")
+        elif pagination and ctx_docs:
+            # The whole document was already delivered (one part or the last of several). A terminal
+            # state, repeated for every further "Continue" until a new full-display request resets it.
             done_text = (
-                "அனைத்து பக்கங்களும் காட்டப்பட்டுவிட்டன. வேறு ஏதாவது கேட்கலாம்."
+                "இந்த ஆவணத்தின் அனைத்து பகுதிகளும் ஏற்கனவே காட்டப்பட்டுவிட்டன.\n\n"
+                "மீண்டும் காண, \"முழு உள்ளடக்கத்தையும் காட்டு\" எனக் கேளுங்கள்."
                 if ta else
-                "All parts have already been displayed. You can ask about any section or page."
+                "All parts of this document have already been displayed.\n\n"
+                "To display the document again, request: \"Show all content\"."
             )
             return AttachmentPlan(kind=KIND_DETERMINISTIC, text=done_text,
-                                  sources=[d.filename for d in selected],
-                                  document_ids=[str(d.id) for d in selected])
+                                  sources=[d.filename for d in ctx_docs],
+                                  document_ids=[str(d.id) for d in ctx_docs],
+                                  extra={"response_topic": "document_qa",
+                                         "pagination": {**pagination, "has_more": False, "state": "completed"}})
     # ── CSV: compute, never narrate arithmetic ──────────────────────────
     csv_docs = [d for d in selected if d.file_ext == ".csv"]
     if len(csv_docs) == 1:
@@ -4015,6 +4219,17 @@ async def _answer_from_selected(
                     text=_fallback_outline_text(doc, heads, all_chunks, language),
                     sources=[doc.filename], document_ids=[str(doc.id)],
                     citations=[c.citation for c in all_chunks if c.citation],
+                    truncated_upload=bool(trunc_notes), truncation_notes=trunc_notes,
+                    extra={"response_topic": "overview", "prior_question": message})
+            evidences = await _gather_content_evidence(db, officer_id, session_id, selected, message)
+        elif doc.file_ext != ".csv" and wants_extractive_summary(message) and not _APPLICATION_NO_RE.search(message or ""):
+            _sum_chunks = await attachment_store.document_chunks(db, officer_id, session_id, [doc.id])
+            _sum_text = _extractive_summary_text(doc, _sum_chunks, language) if _sum_chunks else None
+            if _sum_text:
+                return AttachmentPlan(
+                    kind=KIND_DETERMINISTIC, text=_sum_text,
+                    sources=[doc.filename], document_ids=[str(doc.id)],
+                    citations=[c.citation for c in _sum_chunks if c.citation],
                     truncated_upload=bool(trunc_notes), truncation_notes=trunc_notes,
                     extra={"response_topic": "overview", "prior_question": message})
             evidences = await _gather_content_evidence(db, officer_id, session_id, selected, message)
@@ -4439,6 +4654,7 @@ async def _answer_from_selected(
         truncation_notes=trunc_notes,
         num_predict=plan_num_predict,
         is_whole_doc=is_whole_doc_turn,
+        evidence_pool=list(evidences) if not is_whole_doc_turn else [],
         extra={
             "response_topic": "document_qa",
             "is_refusal": False,
@@ -4673,6 +4889,43 @@ async def _recover_uncovered_evidences(
     return "\n\n".join(chunks_text).strip(), last_meta
 
 
+def supporting_citations(answer: str, question: str, pool: Sequence[Evidence], limit: int = 3) -> List[str]:
+    """Citations of the evidence chunks that CONTAIN the values the answer states.
+
+    Values = answer words that are not in the question and carry a digit (or are 4+ letters).
+    A word found in every pooled chunk proves nothing and is ignored; rarer words weigh more.
+    Returns [] when nothing in the pool distinguishes a chunk -- no source line is better than
+    naming a neighbouring page."""
+    store = attachment_store
+    qtok = set(store._tokens(question))
+    vals = {t for t in store._tokens(answer)
+            if t not in qtok and t not in store._STOPWORDS and t not in store._FRAME_WORDS
+            and (any(c.isdigit() for c in t) or len(t) >= 4)}
+    if not vals or not pool:
+        return []
+    toks = [set(store._tokens(e.content)) for e in pool]
+    weights = {}
+    for v in vals:
+        df = sum(1 for ts in toks if v in ts)
+        if df and not (df == len(pool) and len(pool) > 1):
+            weights[v] = 1.0 / df
+    if not weights:
+        return []
+    scored = sorted(((sum(w for v, w in weights.items() if v in ts), i) for i, ts in enumerate(toks)),
+                    key=lambda x: (-x[0], x[1]))
+    best = scored[0][0]
+    if best <= 0:
+        return []
+    out: List[str] = []
+    for sc, i in scored:
+        if sc < best * 0.999:
+            break
+        c = (pool[i].citation or pool[i].filename or "").strip("[]() ")
+        if c and c not in out:
+            out.append(c)
+    return out[:limit]
+
+
 async def execute_plan_stream(
     plan: AttachmentPlan,
     *,
@@ -4824,6 +5077,18 @@ async def execute_plan_stream(
     if notice and notice.strip() not in acc:
         acc += notice
         yield notice
+
+    # P3.7.1: the model is told to cite but an 8B model often answers "The token is TK-00131."
+    # bare. The reference comes from stored chunk metadata (rule 1: never the model's), the
+    # top-ranked evidence chunk; added only to a real, uncited, single-prompt answer.
+    if (len(plan.batches) <= 1 and not plan.is_whole_doc and plan.citations and acc.strip()
+            and not is_refusal(acc) and not any(m.error_kind is not None for m in meta_list)
+            and not re.search(r"\bpage\s+\d|\brows?\s+\d|\btable\s+\d|\[[^\]]*\.\w{2,4}[^\]]*\]|\([^)]*\.\w{2,4},", acc, re.IGNORECASE)):
+        cites = supporting_citations(acc, message, plan.evidence_pool)
+        if cites:
+            src = "\n\nSource: " + "; ".join(cites)
+            acc += src
+            yield src
 
     out["text"] = acc
     out["coverage"] = cov

@@ -598,14 +598,14 @@ def _unidentified_number_answer(message: str, is_tamil: bool = False) -> str:
         return (
             f"'{num}' எதைக் குறிக்கிறது என்று எனக்குத் தெரியவில்லை.\n"
             f"இது நகர்ப்புற சேவை குறியீடு அல்ல (அவை {_lo} முதல் {_hi} வரை), "
-            f"விண்ணப்ப எண்ணும் அல்ல (அவை YYYY/0154/28/NNNNNN வடிவில் இருக்கும்).\n"
+            f"விண்ணப்ப எண்ணும் அல்ல (அவை YYYY/0154/02/NNNNNN வடிவில் இருக்கும்).\n"
             f"வார்டு, தொகுதி அல்லது கணக்கெண் என்றால் அதைக் குறிப்பிடுங்கள் — "
             f"எ.கா. 'வார்டு {num}', 'தொகுதி {num}', 'கணக்கெண் {num}'."
         )
     return (
         f"I could not identify '{num}' — I do not know what it refers to.\n"
         f"It is not a TAMILNILAM urban service code (those run {_lo}-{_hi}), and "
-        f"it is not an application number (those are shaped YYYY/0154/28/NNNNNN).\n"
+        f"it is not an application number (those are shaped YYYY/0154/02/NNNNNN).\n"
         f"If you meant a ward, block or survey number, please say which — for "
         f"example \"ward {num}\", \"block {num}\" or \"survey {num}\"."
     )

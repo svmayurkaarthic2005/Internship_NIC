@@ -1,0 +1,255 @@
+{
+  "base": "http://127.0.0.1:8001",
+  "formats": {
+    "pdf": {
+      "upload": {
+        "status": 200,
+        "ms": 1391,
+        "message": "\"resume_kavya.pdf\" attached (2834 characters). 1 file(s) attached this session — ask your question about them now.",
+        "data": {
+          "supported": true,
+          "document_id": "05972d3c-ca46-4db8-be43-fc763ea2c98c",
+          "filename": "resume_kavya.pdf",
+          "extraction_status": "ok",
+          "chars": 2834,
+          "pages": 3,
+          "chunks": 4,
+          "csv_rows": null,
+          "truncated": false,
+          "ocr_pages": [],
+          "failed_ocr_pages": [],
+          "expires_at": "2026-11-28T11:11:32.895035+00:00",
+          "attached_files": [
+            "resume_kavya.pdf"
+          ],
+          "attached_count": 1,
+          "max_files": 5,
+          "retired_files": []
+        }
+      },
+      "seven_chat": [
+        {
+          "q": "What projects has she worked on?",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 495,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "Projects",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 100937,
+          "projects_named": 0,
+          "refusal": false,
+          "stalled": false,
+          "answer": "I apologize, but I encountered an error processing your request. Please try again."
+        },
+        {
+          "q": "List all the projects mentioned in the document.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 3622,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "Describe the first project.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 531,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "What technologies were used in the second project?",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 69890,
+          "projects_named": 1,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The second project is the Hospital Bed Availability Dashboard (2021). The technologies used in this project, as listed in the evidence, are: React, TypeScript, Node.js, Redis."
+        },
+        {
+          "q": "Which projects involved Python?",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 16736,
+          "projects_named": 3,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists three projects that used Python: \"Smart Irrigation Scheduler (2023)\", \"Land Records Digitisation Pipeline (2020)\" and \"Public Transport Delay Predictor (2019)\"."
+        },
+        {
+          "q": "Summarize her project experience.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 2419,
+          "projects_named": 4,
+          "refusal": false,
+          "stalled": false,
+          "answer": "resume_kavya.pdf (2,834 characters, 3 page(s)) has 29 sections: 1. KAVYA RAMESH 2. PROFILE 3. EDUCATION 4. Higher Secondary, Sri Vidya Matriculation School, Erode, 2014 5. SKILLS 6. Terraform, AWS, Linux, Git 7. WORK EXPERIENCE 8. Senior Software Engineer, Meridian Civic Systems, Chennai (2022 - present) 9. Software Engineer, Bluepeak Analytics, Bengaluru (2019 - 2022) 10. Graduate Trainee, Nilgiri Software Labs, Coimbatore (2018 - 2019) 11. PROJECTS 12. Smart Irrigation Scheduler (2023) 13. Hospital Bed Availability Dashboard (2021) 14. Land Records Digitisation Pipeline (2020) 15. Public Transport Delay Predictor (2019) (+14 more) Ask about any section for its details."
+        }
+      ],
+      "seven_stream": [
+        {
+          "q": "What projects has she worked on?",
+          "stream": true,
+          "intent": null,
+          "ms": 379,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "Projects",
+          "stream": true,
+          "intent": null,
+          "ms": 12973,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists 5 projects: Smart Irrigation Scheduler, Hospital Bed Availability Dashboard, Land Records Digitisation Pipeline, Public Transport Delay Predictor, and Volunteer Shift Planner."
+        },
+        {
+          "q": "List all the projects mentioned in the document.",
+          "stream": true,
+          "intent": null,
+          "ms": 2438,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "Describe the first project.",
+          "stream": true,
+          "intent": null,
+          "ms": 363,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "What technologies were used in the second project?",
+          "stream": true,
+          "intent": null,
+          "ms": 14920,
+          "projects_named": 1,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The second project is the Hospital Bed Availability Dashboard (2021). The evidence lists its technologies as \"React, TypeScript, Node.js, Redis\"."
+        },
+        {
+          "q": "Which projects involved Python?",
+          "stream": true,
+          "intent": null,
+          "ms": 18074,
+          "projects_named": 3,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists three projects that used Python: \"Smart Irrigation Scheduler (2023)\", \"Land Records Digitisation Pipeline (2020)\", and \"Public Transport Delay Predictor (2019)\"."
+        },
+        {
+          "q": "Summarize her project experience.",
+          "stream": true,
+          "intent": null,
+          "ms": 2434,
+          "projects_named": 4,
+          "refusal": false,
+          "stalled": false,
+          "answer": "resume_kavya.pdf (2,834 characters, 3 page(s)) has 29 sections: 1. KAVYA RAMESH 2. PROFILE 3. EDUCATION 4. Higher Secondary, Sri Vidya Matriculation School, Erode, 2014 5. SKILLS 6. Terraform, AWS, Linux, Git 7. WORK EXPERIENCE 8. Senior Software Engineer, Meridian Civic Systems, Chennai (2022 - present) 9. Software Engineer, Bluepeak Analytics, Bengaluru (2019 - 2022) 10. Graduate Trainee, Nilgiri Software Labs, Coimbatore (2018 - 2019) 11. PROJECTS 12. Smart Irrigation Scheduler (2023) 13. Hospital Bed Availability Dashboard (2021) 14. Land Records Digitisation Pipeline (2020) 15. Public Transport Delay Predictor (2019) (+14 more) Ask about any section for its details."
+        }
+      ],
+      "screenshot": [
+        {
+          "q": "what projects she has worked on",
+          "stream": true,
+          "intent": null,
+          "ms": 349,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "projects",
+          "stream": true,
+          "intent": null,
+          "ms": 12694,
+          "projects_named": 5,
+          "refusal": false,
+          "stalled": false,
+          "answer": "The evidence lists 5 projects: Smart Irrigation Scheduler, Hospital Bed Availability Dashboard, Land Records Digitisation Pipeline, Public Transport Delay Predictor, and Volunteer Shift Planner."
+        }
+      ],
+      "chain": [
+        {
+          "q": "List her projects.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 2446,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "Tell me more about the second one.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 503,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "Which technologies did she use?",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 477,
+          "projects_named": 0,
+          "refusal": true,
+          "stalled": false,
+          "answer": "I could not find this in the uploaded document."
+        },
+        {
+          "q": "Summarize all her projects.",
+          "stream": false,
+          "intent": "uploaded_doc_query",
+          "ms": 360,
+          "projects_named": 4,
+          "refusal": false,
+          "stalled": false,
+          "answer": "resume_kavya.pdf (2,834 characters, 3 page(s)) has 29 sections: 1. KAVYA RAMESH 2. PROFILE 3. EDUCATION 4. Higher Secondary, Sri Vidya Matriculation School, Erode, 2014 5. SKILLS 6. Terraform, AWS, Linux, Git 7. WORK EXPERIENCE 8. Senior Software Engineer, Meridian Civic Systems, Chennai (2022 - present) 9. Software Engineer, Bluepeak Analytics, Bengaluru (2019 - 2022) 10. Graduate Trainee, Nilgiri Software Labs, Coimbatore (2018 - 2019) 11. PROJECTS 12. Smart Irrigation Scheduler (2023) 13. Hospital Bed Availability Dashboard (2021) 14. Land Records Digitisation Pipeline (2020) 15. Public Transport Delay Predictor (2019) (+14 more) Ask about any section for its details."
+        }
+      ],
+      "new_chat": {
+        "q": "What projects has she worked on?",
+        "stream": false,
+        "intent": "general_query",
+        "ms": 798,
+        "projects_named": 0,
+        "refusal": false,
+        "stalled": false,
+        "answer": "I'm not sure what you mean. Please ask about an application, survey number, service, field visit, or workflow."
+      },
+      "other_officer_same_session": {
+        "status": 403,
+        "answer": "{\"detail\":\"Access denied: This chat session belongs to another officer.\"}"
+      },
+      "other_officer_list_attachments": 404
+    }
+  }
+}

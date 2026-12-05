@@ -97,3 +97,24 @@ async def secondary_officer(db_session: AsyncSession) -> OfficerContext:
         jurisdiction_ids=all_jurisdiction_ids,
         officer_stage="SIS"
     )
+
+
+@pytest.fixture(autouse=True)
+def _semantic_router_failure_state_is_per_test():
+    """P3.6.3: cooldown / shared-init-task state must not leak from a failure-injection test into the
+    next one (tasks belong to an event loop that `asyncio.run` closes). The prototype matrix is left
+    alone, as before."""
+    from backend.services.chatbot import semantic_intent as _si
+    _si._cooldown_until, _si._score_failures, _si._had_failure = 0.0, 0, False
+    _si._init_task = _si._init_loop = None
+    yield
+    _si._cooldown_until, _si._score_failures, _si._had_failure = 0.0, 0, False
+    _si._init_task = _si._init_loop = None
+
+
+@pytest.fixture(autouse=True)
+def _embedding_fast_fail_window_is_per_test():
+    from backend.services import embeddings as _emb
+    _emb.reset_gate(); _emb.reset_stats()
+    yield
+    _emb.reset_gate(); _emb.reset_stats()

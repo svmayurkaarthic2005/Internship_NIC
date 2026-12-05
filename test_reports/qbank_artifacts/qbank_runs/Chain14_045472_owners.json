@@ -1,0 +1,34 @@
+{
+  "chain": "Chain14_045472_owners",
+  "session_id": "a3f8389d-c85c-42f8-a847-a9fc5ea785ff",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "I need to inspect the ownership information for 2026/0153/02/045472. There are separate old-owner and IGRS-owner extracts, and I don't want their rows mixed up. Please count the rows in each source, identify the fields they share, compare the available owner and relationship information, and distinguish source records from the applicant-information record.",
+      "answer": "<div><strong>1. I need to inspect the ownership information for . There are separate old-owner and IGRS-owner extracts of 2026/0153/02/045472</strong></div>\n<div class='table-intro'>No old-owner (chitta) record is held for application 2026/0153/02/045472.</div>\n\n<div><strong>2. identify the fields they share of 2026/0153/02/045472</strong></div>\n<div class='table-intro'>No old-owner (chitta) record is held for application 2026/0153/02/045472.</div>\n\n<div><strong>3. compare the available owner and relationship information of 2026/0153/02/045472</strong></div>\n<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045472 (IGRS)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td colspan='2'><strong>Owner 1</strong></td></tr><tr><td>Relative / relationship</td><td>சுப்பைய்யா (s/o (son of))</td></tr><tr><td colspan='2'><strong>Owner 2</strong></td></tr><tr><td>Relative / relationship</td><td>பாலாஜி (w/o (wife of))</td></tr></tbody></table></div></div>\n\n<div><strong>4. distinguish source records from the applicant-information record of 2026/0153/02/045472</strong></div>\nSub-Registrar referral — application 2026/0153/02/045472 reached the office through the Sub-Registrar / IGRS Form 6 route (CAN 202653322998 — 12 digits).",
+      "latency_s": 2.86,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "How many IGRS-owner records are linked to this application?",
+      "answer": "<div class='table-intro'>Applicant: பாலாஜி  [2026/0153/02/045472]</div>",
+      "latency_s": 1.13,
+      "http_status": 200
+    },
+    {
+      "turn": 3,
+      "question": "Does the old-owner table contain the same number of rows?",
+      "answer": "<div class='table-intro'>Owner no: 1  [2026/0153/02/045472]</div>",
+      "latency_s": 0.82,
+      "http_status": 200
+    },
+    {
+      "turn": 4,
+      "question": "Can you explain why these two tables should not automatically be treated as identical?",
+      "answer": "<div class='table-intro'>Automutated: not recorded  [2026/0153/02/045472]</div>",
+      "latency_s": 0.9,
+      "http_status": 200
+    }
+  ]
+}

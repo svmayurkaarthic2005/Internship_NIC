@@ -1466,7 +1466,7 @@ def _comparison_answer_core(data: dict, is_tamil: bool = False) -> str:
         left, right = data["left"], data["right"]
         aspect = data.get("aspect")
         lines = [f"**{left['application_number']}** vs **{right['application_number']}**"]
-        _fields_en = (("Type", "type"), ("Status", "status"),
+        _fields_en = (("Type", "type"), ("Status", "status"), ("Stage", "stage"),
                       ("Filed", "submission_date"), ("Decided", "decision_date"),
                       ("Days to decide", "days_to_decide"),
                       ("Survey", "survey_no"), ("Sub-division", "sub_division_no"),
@@ -1476,7 +1476,7 @@ def _comparison_answer_core(data: dict, is_tamil: bool = False) -> str:
                       ("Ward", "ward_number"),
                       ("Channel", "submission_channel"), ("Area (sq.m)", "area_sqm"),
                       ("Rejection remark", "rejection_remark"))
-        _fields_ta = ("வகை", "நிலை", "சமர்ப்பித்த தேதி", "முடிவு தேதி",
+        _fields_ta = ("வகை", "நிலை", "நிலை (கட்டம்)", "சமர்ப்பித்த தேதி", "முடிவு தேதி",
                      "முடிவெடுக்க எடுத்த நாட்கள்", "கணக்கெண்", "உட்பிரிவு எண்",
                      "பழைய பட்டா எண்", "பதிவு ஆவணம்", "பதிவு செய்த இடம்", "பதிவு தேதி", "வார்டு",
                      "வழி", "பரப்பளவு (ச.மீ)", "நிராகரிப்பு குறிப்பு")

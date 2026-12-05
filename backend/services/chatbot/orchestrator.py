@@ -53,6 +53,7 @@ from . import stats_qa as _stats_qa
 from . import compare_followup as _compare_followup
 from . import qualifier_guard as _qualifier_guard
 from backend.services import followup_context as fctx
+from backend.services.chatbot import tanglish_norm as _tanglish_norm
 from . import semantic_intent
 from . import subdivision_qa as _subdivision_qa
 from . import oldowner_qa as _oldowner_qa
@@ -892,7 +893,123 @@ async def _single_turn(message, session_id, officer, db, chat_history):
         if rc is not None:
             return rc
     return await _process_chat_impl(message, session_id, officer, db, chat_history)
-_LIST_INTENTS = {"followup_list", "field_visits", "pending_applications", "all_service_code_applications", "fv_between_dates"}
+
+
+_FRAG_MONTHS = ("", "January", "February", "March", "April", "May", "June", "July", "August",
+                "September", "October", "November", "December")
+_FRAG_CHANNEL_WORDS = {"csc": "CSC", "citizen": "citizen", "sub_registrar": "sub registrar"}
+
+
+async def _service_fragment_followup(db, session_id, chat_history, message, officer) -> str:
+    """A bare service type / code ("Modification / Anadeenam", "0158") typed while an
+    application list is on screen is a FILTER on that list, not a definition request and
+    not a question about one file. Rewritten to the register listing for that code, scoped
+    by the list's own status / channel / ward / block / period (server-side context, never
+    the browser history). With no list in view, or a fragment that is not exactly one
+    service name / code, the message is returned unchanged."""
+    from backend.utils.helpers import exact_service_fragment
+    code = exact_service_fragment(message)
+    if not code or code in ("0153", "0154"):   # ISD / NISD keep their dedicated type handling
+        return message
+    ctx = await _cb()._load_followup_context(db, session_id, chat_history, message,
+                                             officer_id=officer.officer_id if officer else None)
+    if not ctx or ctx.entity != fctx.ENTITY_APPLICATION_LIST or (ctx.filters or {}).get("about_visit"):
+        return message
+    f = {**(ctx.filters or {}), **((ctx.filters or {}).get("base_query_filters") or {})}
+    return _compose_register_message(f, code=code)
+
+
+def _compose_register_message(f: dict, code=None, status=None) -> str:
+    """"show [status] applications [for service code X] [from channels] [in ward N] [block B] [in Month Year]"
+    from a carried register-list filter set `f` (server-side context)."""
+    parts = []
+    status = status or f.get("status")
+    if isinstance(status, str) and status in ("pending", "approved", "rejected", "in_progress", "escalated"):
+        parts.append(status.replace("_", " "))
+    elif f.get("hide_rejected") is False:
+        parts.append("all")
+    code = code or f.get("service_code")
+    parts.append(f"applications for service code {code}" if code else "applications")
+    ch = f.get("submission_channel")
+    ch = ch if isinstance(ch, (list, tuple)) else ([ch] if ch else [])
+    words = [_FRAG_CHANNEL_WORDS[c] for c in ch if c in _FRAG_CHANNEL_WORDS]
+    if words:
+        parts.append("from " + " and ".join(words))
+    if f.get("ward_number"):
+        parts.append(f"in ward {f['ward_number']}")
+    if f.get("block_number"):
+        parts.append(f"block {f['block_number']}")
+    if isinstance(f.get("submission_month"), int) and 1 <= f["submission_month"] <= 12:
+        parts.append(f"in {_FRAG_MONTHS[f['submission_month']]} {f.get('submission_year') or ''}".strip())
+    elif f.get("submission_year"):
+        parts.append(f"in {f['submission_year']}")
+    return "show " + " ".join(parts)
+
+
+def _service_ambiguity_reply(message: str, language: str):
+    from backend.utils.helpers import ambiguous_service_word
+    hits = ambiguous_service_word(message)
+    if not hits:
+        return None
+    word = (message or "").strip()
+    opts = "; ".join(f"{c} {n}" for c, n in hits)
+    if language in ("ta", "tanglish"):
+        return (f'"{word}" என்பது ஒன்றுக்கு மேற்பட்ட சேவைகளைக் குறிக்கிறது: {opts}. '
+                f"எந்த சேவை? குறியீட்டைத் தரவும் (எ.கா. {hits[0][0]}).")
+    return (f'"{word}" matches more than one service: {opts}. '
+            f"Which one do you mean? Give the code, for example {hits[0][0]}.")
+
+
+def _this_service_from_history(message, chat_history):
+    """"this service ..." right after an answer that explained one service code means that code."""
+    if not re.search(r"(?:\bthis\s+service\b|இந்த\s+சேவை)", message or "", re.IGNORECASE) \
+            or re.search(r"\b0\d{3}\b", message or ""):
+        return message
+    from backend.utils.helpers import SIS_URBAN_SERVICES
+    last = next((m for m in reversed(chat_history or []) if m.get("role") == "assistant"), None)
+    codes = {c for c in re.findall(r"\b(0\d{3})\b", str((last or {}).get("content") or "")) if c in SIS_URBAN_SERVICES}
+    if len(codes) == 1:  # one code explained; a list naming several codes names no single service
+        return _compose_register_message({}, code=next(iter(codes)))
+    return message
+
+
+
+async def _this_service_reply(db, session_id, chat_history, message, officer, language):
+    """"this service" / "இந்த சேவை" with no service on screen names nothing: ask which, never default to a list."""
+    if not re.search(r"(?:\bthis\s+service\b|இந்த\s+சேவை)", message or "", re.IGNORECASE):
+        return None
+    if re.search(r"\b0\d{3}\b", message or ""):
+        return None
+    ctx = await _cb()._load_followup_context(db, session_id, chat_history, message,
+                                             officer_id=officer.officer_id if officer else None)
+    f = {**((ctx.filters or {}) if ctx else {}), **(((ctx.filters or {}).get("base_query_filters") or {}) if ctx else {})}
+    if f.get("service_code") or (ctx and ctx.current_application):
+        return None
+    if language in ("ta", "tanglish"):
+        return "எந்த சேவை? சேவை குறியீட்டைத் தரவும் (எ.கா. 0158) அல்லது முதலில் அந்த சேவையின் பட்டியலைக் கேளுங்கள்."
+    return "Which service do you mean? Give the service code (for example 0158), or ask for that service's list first."
+
+
+async def _rejected_fragment_followup(db, session_id, chat_history, message, officer) -> str:
+    """"Rejected" / "Filter rejected applications" over a register list that LEFT OUT its rejected rows:
+    the rows on screen cannot answer it ("None of those 20 are rejected" is true of the 20 shown and
+    misleading -- 2 were left out). Re-ask the register with the list's own scope and status rejected."""
+    if len((message or "").split()) > 4 or fctx.refinement(message).get("status") != "rejected":
+        return message
+    if fctx.classify(message) not in (fctx.FOLLOWUP_LIST_REFINE, fctx.FOLLOWUP_NONE, fctx.FOLLOWUP_SINGULAR):
+        return message
+    ctx = await _cb()._load_followup_context(db, session_id, chat_history, message,
+                                             officer_id=officer.officer_id if officer else None)
+    if (not ctx or ctx.entity != fctx.ENTITY_APPLICATION_LIST or ctx.intent != "all_service_code_applications"
+            or (ctx.filters or {}).get("about_visit")):
+        return message
+    f = {**(ctx.filters or {}), **((ctx.filters or {}).get("base_query_filters") or {})}
+    if f.get("status") == "rejected" or f.get("hide_rejected") is False:
+        return message
+    return _compose_register_message(f, status="rejected")
+
+
+_LIST_INTENTS ={"followup_list", "field_visits", "pending_applications", "all_service_code_applications", "fv_between_dates"}
 
 
 async def _negation_as_exclusion(db, officer, session_id, chat_history, clause):
@@ -1254,9 +1371,15 @@ async def _number_turn(message, session_id, officer, db, chat_history):
                 _matched = [r for r in _bview if _number_qa._match(r, _bare)]
                 if _matched:
                     _bare_matched = _matched
+                    # Name the table after the scope word asked for; without a query_type the
+                    # renderer defaults to "Pending Applications", a false caption on approved rows.
+                    _kind, _val = _bare[0]
+                    _cap = {"status": f"{str(_val).replace('_', ' ').capitalize()} Applications",
+                            "type": f"{_val} Applications",
+                            "channel": f"{_val} Applications"}.get(_kind, "Applications")
                     _bare_table = _build_table_data(
                         "pending_applications", message, str(officer.officer_id) if officer else "",
-                        {"applications": _matched})
+                        {"applications": _matched, "query_type": _cap})
         else:
             reply = _number_qa.answer(text, rows_all, view, ta, has_list=(numbers is not None))
         # "not nisd" narrowed 70 rows to 6, but the saved context used to
@@ -1431,7 +1554,7 @@ async def _process_chat_impl(
         _SORT_RESET.set(False)
         # Slips in a follow-up-shaped fragment are corrected for every rule below;
         # the transcript still records what was typed.
-        _typo_fixed = _add_as_along(fctx.negation_normalise(_fragment_typo_fix(_negq.fix_slips(message) or message)))
+        _typo_fixed = _add_as_along(fctx.negation_normalise(_fragment_typo_fix(_negq.fix_slips(_tanglish_norm.normalise(message)) or _tanglish_norm.normalise(message))))
         if _typo_fixed != message:
             logger.info(f"Follow-up spelling corrected: '{message}' -> '{_typo_fixed}'")
             _RAW_BY_FIXED.set({_typo_fixed: message})
@@ -1440,7 +1563,22 @@ async def _process_chat_impl(
         # A bare type word ("nisd", "what about isd") continues the previous question
         # with the other type; that is decided before the date / list re-scope, which
         # would otherwise claim it as a list follow-up.
+        message = _this_service_from_history(message, chat_history)
         _swapped = _only_type_after_empty_list(message, chat_history)
+        if _swapped == message:
+            _swapped = await _service_fragment_followup(db, session_id, chat_history, message, officer)
+            if _swapped == message:
+                _swapped = await _rejected_fragment_followup(db, session_id, chat_history, message, officer)
+        _amb_text = _service_ambiguity_reply(message, language) or await _this_service_reply(db, session_id, chat_history, message, officer, language)
+        if _amb_text:
+            await _cb().save_chat_messages(
+                db=db, session_id=session_id, user_message=_original_message,
+                assistant_message=_amb_text, language=language,
+                response_time_ms=int((time.time() - start_time) * 1000),
+                officer_id=officer.officer_id if officer else None, structured_context=None)
+            return {"response": _amb_text, "language": language, "intent": "followup_clarification",
+                    "sources": [], "timestamp": datetime.now(timezone.utc).isoformat(), "context_used": False,
+                    "response_time_ms": int((time.time() - start_time) * 1000), "table_data": None}
         if _swapped == message:
             _swapped = await _type_swap_followup(db, session_id, chat_history, message)
         if _swapped != message:
@@ -2770,7 +2908,12 @@ async def _process_chat_impl(
         # Skipping the call here is the whole fix: nothing downstream changes.
         _sem_kind = None
         if (intent == "general_query" and not _is_capability_question(message)
-                and not _is_out_of_scope(message) and not _special_scope_kind(message)):
+                and not _is_out_of_scope(message) and not _special_scope_kind(message)
+                # "Continue." / "Repeat the last part." are document-cursor commands: the embedding
+                # model (cold: a ~100-phrase prototype build a client cancel does not stop) must not
+                # sit in front of a reply that needs no model at all.
+                and not _CONTINUATION_COMMAND_RE.match((message or "").strip())
+                and not attachment_qa._REPEAT_PART_RE.match((message or "").strip())):
             _sem_kind = await semantic_intent.classify(
                 message, any(t in message.lower() for t in _DOMAIN_TERMS))
             if _sem_kind:
@@ -3791,7 +3934,7 @@ async def _process_chat_impl(
                 response_text = "No pending applications."
         elif intent == "is_nisd_or_isd":
             if not structured_data or not structured_data.get("found", True):
-                response_text = structured_data.get("message", "Please specify an application number (e.g., 2026/0154/28/NNNNNN) to check if it is NISD or ISD.") if structured_data else "Please specify an application number (e.g., 2026/0154/28/NNNNNN) to check if it is NISD or ISD."
+                response_text = structured_data.get("message", "Please specify an application number (e.g., 2026/0154/02/NNNNNN) to check if it is NISD or ISD.") if structured_data else "Please specify an application number (e.g., 2026/0154/02/NNNNNN) to check if it is NISD or ISD."
             else:
                 app_type = structured_data.get("type", "ISD")
                 survey_no = structured_data.get("survey_no") or "not recorded"
@@ -4629,7 +4772,7 @@ async def _process_chat_stream_impl(
         _SORT_RESET.set(False)
         # Slips in a follow-up-shaped fragment are corrected for every rule below;
         # the transcript still records what was typed.
-        _typo_fixed = _add_as_along(fctx.negation_normalise(_fragment_typo_fix(_negq.fix_slips(message) or message)))
+        _typo_fixed = _add_as_along(fctx.negation_normalise(_fragment_typo_fix(_negq.fix_slips(_tanglish_norm.normalise(message)) or _tanglish_norm.normalise(message))))
         if _typo_fixed != message:
             logger.info(f"Follow-up spelling corrected: '{message}' -> '{_typo_fixed}'")
             _RAW_BY_FIXED.set({_typo_fixed: message})
@@ -4638,7 +4781,23 @@ async def _process_chat_stream_impl(
         # A bare type word ("nisd", "what about isd") continues the previous question
         # with the other type; that is decided before the date / list re-scope, which
         # would otherwise claim it as a list follow-up.
+        message = _this_service_from_history(message, chat_history)
         _swapped = _only_type_after_empty_list(message, chat_history)
+        if _swapped == message:
+            _swapped = await _service_fragment_followup(db, session_id, chat_history, message, officer)
+            if _swapped == message:
+                _swapped = await _rejected_fragment_followup(db, session_id, chat_history, message, officer)
+        _amb_text = _service_ambiguity_reply(message, language) or await _this_service_reply(db, session_id, chat_history, message, officer, language)
+        if _amb_text:
+            import json as _json
+            yield f"data: {_json.dumps({'content': _amb_text})}\n\n".encode('utf-8')
+            await _cb().save_chat_messages(
+                db=db, session_id=session_id, user_message=_original_message,
+                assistant_message=_amb_text, language=language,
+                response_time_ms=int((time.time() - start_time) * 1000),
+                officer_id=officer.officer_id if officer else None, structured_context=None)
+            yield b"data: [DONE]\n\n"
+            return
         if _swapped == message:
             _swapped = await _type_swap_followup(db, session_id, chat_history, message)
         if _swapped != message:
@@ -5713,7 +5872,12 @@ async def _process_chat_stream_impl(
         # Skipping the call here is the whole fix: nothing downstream changes.
         _sem_kind = None
         if (intent == "general_query" and not _is_capability_question(message)
-                and not _is_out_of_scope(message) and not _special_scope_kind(message)):
+                and not _is_out_of_scope(message) and not _special_scope_kind(message)
+                # "Continue." / "Repeat the last part." are document-cursor commands: the embedding
+                # model (cold: a ~100-phrase prototype build a client cancel does not stop) must not
+                # sit in front of a reply that needs no model at all.
+                and not _CONTINUATION_COMMAND_RE.match((message or "").strip())
+                and not attachment_qa._REPEAT_PART_RE.match((message or "").strip())):
             _sem_kind = await semantic_intent.classify(
                 message, any(t in message.lower() for t in _DOMAIN_TERMS))
             if _sem_kind:
@@ -6534,9 +6698,9 @@ async def _process_chat_stream_impl(
                 # User is asking a specific question about an application but didn't provide the number
                 is_tamil_check = language in ("ta", "tanglish")
                 if is_tamil_check:
-                    _direct_answer_text = "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும். (எ.கா: 2026/0154/28/NNNNNN)"
+                    _direct_answer_text = "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும். (எ.கா: 2026/0154/02/NNNNNN)"
                 else:
-                    _direct_answer_text = "Please provide the application number (e.g., 2026/0154/28/NNNNNN) so I can help you with that information."
+                    _direct_answer_text = "Please provide the application number (e.g., 2026/0154/02/NNNNNN) so I can help you with that information."
                 logger.info("User asked about application field without providing app number - prompted for app number")
 
             if not _direct_answer_text and intent == "application_status" and app_no:
@@ -7645,7 +7809,7 @@ async def _process_chat_stream_impl(
             yield sse_data.encode('utf-8')
         elif intent == "is_nisd_or_isd":
             if not structured_data or not structured_data.get("found", True):
-                chunk = structured_data.get("message", "Please specify an application number (e.g., 2026/0154/28/NNNNNN) to check if it is NISD or ISD.") if structured_data else "Please specify an application number (e.g., 2026/0154/28/NNNNNN) to check if it is NISD or ISD."
+                chunk = structured_data.get("message", "Please specify an application number (e.g., 2026/0154/02/NNNNNN) to check if it is NISD or ISD.") if structured_data else "Please specify an application number (e.g., 2026/0154/02/NNNNNN) to check if it is NISD or ISD."
             else:
                 app_type = structured_data.get("type", "ISD")
                 survey_no = structured_data.get("survey_no") or "not recorded"
@@ -8404,7 +8568,10 @@ async def _process_chat_stream_impl(
         }
         language = detect_language(message)
         error_msg = error_messages.get(language, error_messages["en"])
-        yield f"data: {json.dumps({'content': error_msg})}\n\n".encode('utf-8')
+        # `error` tells the router NOT to send the closing {"done": true}: a half-sent answer plus an apology
+        # is a failed delivery, and the page must not take it for a complete one. Nothing was saved, so the
+        # conversation cursor is exactly where it was before this turn.
+        yield f"data: {json.dumps({'content': error_msg, 'error': True})}\n\n".encode('utf-8')
 
 
 async def save_chat_messages(
@@ -8770,7 +8937,7 @@ def _build_table_data_raw(intent: str, message: str, user_id: str, structured_da
                 "application_number": app.get("application_number"),
                 "type": app.get("type"),
                 "survey_no": app.get("survey_no") or app.get("raw_survey_no") or "N/A",
-                "subdivisions": app.get("subdivisions") or app.get("sub_division_no") or "N/A",
+                "subdivisions": app.get("subdivisions") or app.get("sub_division_no") or "-",
                 # The DISTRICT column was rendering "N/A" on every row while
                 # taluk, town, ward and block were right beside it, correct.
                 # The query layer had the value all along -- it is simply never

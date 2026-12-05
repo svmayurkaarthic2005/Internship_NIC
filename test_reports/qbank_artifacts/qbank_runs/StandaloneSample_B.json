@@ -1,0 +1,13 @@
+{
+  "chain": "StandaloneSample_B",
+  "session_id": "220b8a96-5429-4d06-99c1-7b4e428f289c",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "The application contains multiple subdivision numbers, so how many applications are there?",
+      "answer": "Please specify the application number you are asking about — for example 2026/0154/28/NNNNNN.",
+      "latency_s": 0.64,
+      "http_status": 200
+    }
+  ]
+}

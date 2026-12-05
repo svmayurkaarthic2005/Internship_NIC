@@ -595,12 +595,37 @@ def chunk_document(
         return []
 
 
-def ingest_documents(extra_paths=None):
+def _write_status(result, error: str = None) -> None:
+    """Persist what the run actually achieved (no chunk text), so "is the knowledge base complete?" has an
+    answer that does not depend on remembering the console output."""
+    import json
+    from datetime import datetime, timezone
+    status = {"finished_at": datetime.now(timezone.utc).isoformat(),
+              "state": "failed" if result is None else result.state,
+              "error": error}
+    if result is not None:
+        status.update(result.summary())
+        status["failed_ids"] = [c for c, _ in result.failed][:50]
+        status["skipped_ids"] = [c for c, _ in result.skipped_invalid][:50]
+        status["pending_ids_sample"] = result.pending[:50]
+    path = Path(__file__).resolve().parent.parent / "var" / "ingest_status.json"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(status, indent=1), encoding="utf-8")
+    except OSError as exc:
+        print(f"  (could not write {path}: {exc})")
+
+
+def ingest_documents(extra_paths=None, force: bool = False):
     """
     Main ingestion function.
 
     extra_paths: optional list of file/dir paths (from the command line) to
     ingest in addition to everything under backend/documents/.
+    force: re-embed every chunk even if it is already stored unchanged.
+
+    Exit status (when run as a script): 0 = complete, 2 = incomplete (re-run to resume: only the missing or
+    changed chunks are embedded), 1 = fatal error.
     """
     print("=" * 60)
     print("SIS CHATBOT - DOCUMENT INGESTION")
@@ -617,7 +642,8 @@ def ingest_documents(extra_paths=None):
         print(f"  Current document count: {initial_stats['document_count']}")
     except Exception as e:
         print(f"✗ Error initializing pgvector store: {e}")
-        return
+        _write_status(None, f"init failed: {e}")
+        sys.exit(1)
     
     # Load documents
     print("\n[2/4] Loading documents...")
@@ -625,7 +651,8 @@ def ingest_documents(extra_paths=None):
     
     if not documents_dir.exists():
         print(f"✗ Documents directory not found: {documents_dir}")
-        return
+        _write_status(None, "documents directory not found")
+        sys.exit(1)
     
     all_chunks = []
     total_docs = 0
@@ -693,11 +720,28 @@ def ingest_documents(extra_paths=None):
     # Ingest into pgvector
     print("\n[3/4] Ingesting into pgvector...")
     try:
-        add_documents(all_chunks)
-        print(f"✓ Successfully ingested {len(all_chunks)} chunks")
+        result = add_documents(all_chunks, force=force)
     except Exception as e:
         print(f"✗ Error ingesting documents: {e}")
-        return
+        _write_status(None, f"{type(e).__name__}: {e}")
+        sys.exit(1)
+    _write_status(result)
+    print(f"  chunks: {result.total}  written: {result.written}  unchanged (already stored): {result.unchanged}"
+          f"  batches: {result.batches}  retries: {result.retries}")
+    if not result.complete:
+        print("✗ INGESTION INCOMPLETE - the knowledge base is NOT complete")
+        if result.stopped_reason:
+            print(f"  stopped: {result.stopped_reason}")
+        if result.skipped_invalid:
+            print(f"  skipped as invalid: {len(result.skipped_invalid)} (e.g. {result.skipped_invalid[0]})")
+        if result.failed:
+            print(f"  failed: {len(result.failed)} (e.g. {result.failed[0]})")
+        if result.pending:
+            print(f"  not attempted: {len(result.pending)}")
+        print("  Written chunks are kept. Fix the cause and re-run 'python -m backend.ingest' to resume;")
+        print("  only missing or changed chunks are embedded. Status: var/ingest_status.json")
+        sys.exit(2)
+    print(f"✓ Successfully ingested {len(all_chunks)} chunks")
     
     # Verify ingestion
     print("\n[4/4] Verifying ingestion...")
@@ -712,7 +756,7 @@ def ingest_documents(extra_paths=None):
             print(f"  New documents added: {docs_added}")
     except Exception as e:
         print(f"✗ Error verifying ingestion: {e}")
-        return
+        sys.exit(1)
     
     print("\n" + "=" * 60)
     print("INGESTION COMPLETE!")
@@ -726,7 +770,8 @@ if __name__ == "__main__":
     try:
         # Any extra file/dir paths after the script name are ingested too:
         #   python -m backend.ingest ./my_report.pdf ~/case_notes/
-        ingest_documents(extra_paths=sys.argv[1:])
+        _args = [a for a in sys.argv[1:] if a != "--force"]
+        ingest_documents(extra_paths=_args, force="--force" in sys.argv[1:])
     except KeyboardInterrupt:
         print("\n\nIngestion interrupted by user")
         sys.exit(1)

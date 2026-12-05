@@ -230,6 +230,13 @@ def _ollama_reachable() -> bool:
 
 @pytest.mark.skipif(not _ollama_reachable(), reason="Ollama / nomic-embed-text unreachable")
 class TestRealModel:
+    @pytest.fixture(autouse=True)
+    def _warm_prototypes(self):
+        # P3.6.3: a request no longer waits out a cold build (it abstains after
+        # SEMANTIC_INIT_WAIT_SECONDS), so these live checks warm the cache the way
+        # application start-up does.
+        si._build()
+
     def test_real_greeting_fires(self):
         assert asyncio.run(si.classify("hello there, good morning")) == "greeting"
 

@@ -1,0 +1,34 @@
+{
+  "chain": "Chain4_fieldvisit_contradiction",
+  "session_id": "ca558f94-715d-49dc-a311-48261a72ca3b",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "Consider 2026/0153/02/045470. This is an NISD application, which normally follows a workflow without a mandatory field inspection. However, I can see a field_visit_dt value in one workflow entry. Can you inspect the raw workflow evidence and the service type separately, and explain whether the stored date actually establishes a required field visit?",
+      "answer": "<div><strong>1. Consider . This is an NISD application of 2026/0153/02/045470</strong></div>\nApplication 2026/0153/02/045470 is of type: NISD\n\n<div><strong>2. which normally follows a workflow without a mandatory field inspection. However of 2026/0153/02/045470</strong></div>\nI could not find that particular detail for 2026/0153/02/045470 in the record. Here is what it does hold — Type: NISD, Status: Rejected, Stage: REJECTED, Applicant: ர. சிவானந்தம், Survey No: 110.\n\n<div><strong>3. explain whether the stored date actually establishes a required field visit of 2026/0153/02/045470</strong></div>\n2026/0153/02/045470 is an NISD application -- NISD needs no field visit (only ISD do).",
+      "latency_s": 1.21,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "Which workflow transition contains that date?",
+      "answer": "2026/0153/02/045470 is an NISD application -- NISD needs no field visit (only ISD do).",
+      "latency_s": 0.53,
+      "http_status": 200
+    },
+    {
+      "turn": 3,
+      "question": "Does a populated date column automatically mean that the service requires an inspection?",
+      "answer": "<div class='table-intro'>Automutated: not recorded  [2026/0153/02/045470]</div>",
+      "latency_s": 1.71,
+      "http_status": 200
+    },
+    {
+      "turn": 4,
+      "question": "Explain the difference between a field visit being required by the service design and a date merely being present in a raw record.",
+      "answer": "0153 (Not Involving Subdivision): 28 files (10 rejected); 0154 (Involving Subdivision): 29 files (9 rejected). 0154 has 1 more.",
+      "latency_s": 0.61,
+      "http_status": 200
+    }
+  ]
+}

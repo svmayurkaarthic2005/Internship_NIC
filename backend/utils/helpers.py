@@ -489,6 +489,121 @@ def find_service_code_by_name(text: str) -> Optional[str]:
     return _svc_name_alias_match(text)
 
 
+def _norm_fragment(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^\w]+", " ", str(s or "").lower().replace("_", " "))).strip()
+
+
+def _build_exact_fragment_index() -> Dict[str, set]:
+    """normalised official name / short name / either half of an 'A / B' or 'A (B)'
+    name -> the set of codes it names. Used for EXACT matching only."""
+    idx: Dict[str, set] = {}
+    for code, info in SIS_URBAN_SERVICES.items():
+        forms = {code, info.get("name", ""), info.get("short", "")}
+        forms.update(p for p in re.split(r"\s*[/()]\s*", info.get("name", "")) if p)
+        for f in forms:
+            n = _norm_fragment(f)
+            if n:
+                idx.setdefault(n, set()).add(code)
+    return idx
+
+
+_EXACT_FRAGMENT_INDEX = _build_exact_fragment_index()
+
+
+# Tamil-script form of the English word in a service name (transliteration, not translation).
+_TAMIL_FRAGMENT_ALIASES = {"அனாதீனம்": "0158"}
+
+
+def exact_service_fragment(text: str) -> Optional[str]:
+    """The ONE service code a message names and nothing else -- "0158", "Modification /
+    Anadeenam", "F-Line"-style bare category fragments. Exact (normalised) match on the
+    code, the official name, its short name or one half of a two-part name; no fuzzy
+    matching, and a form shared by several codes names none. Never returns for a sentence
+    ("what is 0158?" has other words), so a definition question is left alone."""
+    codes = _EXACT_FRAGMENT_INDEX.get(_norm_fragment(text))
+    if codes is None and re.search(r"[஀-௿]", str(text or "")):
+        hit = {c for part in re.split(r"\s*[/()]\s*", str(text)) if (c := _TAMIL_FRAGMENT_ALIASES.get(part.strip()))}
+        codes = hit or None
+    if codes is None:
+        codes = _fuzzy_fragment_codes(text)
+    if codes and len(codes) == 1:
+        code = next(iter(codes))
+        n = _norm_fragment(text)
+        # a single bare word that is also a word of ANOTHER service's name ("Modification",
+        # "Settlement") is not enough evidence to pick one
+        if n and " " not in n and not n.isdigit():
+            if any(c != code and n in _norm_fragment(i.get("name", "")).split() for c, i in SIS_URBAN_SERVICES.items()):
+                return None
+        return code
+    return None
+
+
+_AMB_STOP = {"application", "applications", "service", "number", "and", "the", "of", "to", "for", "name", "with", "from"}
+
+
+def ambiguous_service_word(text: str) -> List[tuple]:
+    """A message that is ONE word shared by the names of several services ("Modification",
+    "Settlement") -> [(code, name), ...] (2 or more); otherwise []. Not enough evidence to pick one."""
+    n = _norm_fragment(text)
+    if not n or " " in n or n.isdigit() or n in _AMB_STOP or len(n) < 4:
+        return []
+    hits = [(c, i.get("name", "")) for c, i in SIS_URBAN_SERVICES.items()
+            if n in _norm_fragment(i.get("name", "")).split()]
+    return hits if len(hits) >= 2 else []
+
+
+def _phon(s: str) -> str:
+    """A rough Tamil-in-Latin spelling key: dh/th -> d/t, long vowels shortened, h dropped, repeats collapsed."""
+    s = _norm_fragment(s).replace(" ", "")
+    for a, b in (("dh", "d"), ("th", "t"), ("aa", "a"), ("ee", "e"), ("ii", "i"), ("oo", "o"), ("uu", "u")):
+        s = s.replace(a, b)
+    return re.sub(r"(.)\1+", r"\1", s.replace("h", ""))
+
+
+def _edit_distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+_FUZZY_KEYS = None
+
+
+def _fuzzy_fragment_codes(text: str) -> Optional[set]:
+    """Typo / phonetic tolerance for a bare service-name fragment, never for a code or a sentence.
+    Every typed part must land within a small edit budget of exactly ONE service; anything that could
+    be two services (or none) returns None so the caller asks instead of guessing."""
+    global _FUZZY_KEYS
+    raw = str(text or "")
+    if re.search(r"\d|[஀-௿]", raw) or len(raw.split()) > 5:
+        return None
+    if _FUZZY_KEYS is None:
+        _FUZZY_KEYS = [(_phon(k), cs) for k, cs in _EXACT_FRAGMENT_INDEX.items() if len(_phon(k)) >= 7 and not k.isdigit()]
+    parts = [p for p in re.split(r"\s*[/()]\s*", raw) if p.strip()]
+    if not parts:
+        return None
+    found = set()
+    for part in ([raw] if len(parts) == 1 else parts):
+        key = _phon(part)
+        if len(key) < 7:
+            return None
+        best, hits = 99, set()
+        for k, cs in _FUZZY_KEYS:
+            d = _edit_distance(key, k)
+            if d < best:
+                best, hits = d, set(cs)
+            elif d == best:
+                hits |= set(cs)
+        if best > (1 if len(key) < 10 else 2) or len(hits) != 1:
+            return None
+        found |= hits
+    return found if len(found) == 1 else None
+
+
 def find_service_codes(text: str) -> List[str]:
     """Every urban service code named in a message, in order, without
     duplicates. Resolves numeric codes, catalogue names/aliases, and comparative

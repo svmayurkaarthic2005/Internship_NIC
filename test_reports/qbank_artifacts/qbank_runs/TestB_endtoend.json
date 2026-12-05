@@ -1,0 +1,76 @@
+{
+  "chain": "TestB_endtoend",
+  "session_id": "f260215d-f002-4125-8297-4f8201f61915",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "Investigate 2026/0158/02/001804. The register says it is still open, but the correction-modification information has positive recommendations and an Approved remark.",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Remarks</td><td>not recorded / TR.NO/2026/0158/02/001804-2026-09-08 17:05:13.421   Proceeding by Commissioner of Land Reforms Proc No J2/1788/2026 dated 09.03.2026</td></tr><tr><td>[op 04, slno 1] Remarks</td><td>தீ.ஏ.நஞ்சை.தரிசு / not recorded</td></tr></tbody></table></div></div>",
+      "latency_s": 0.65,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "Tell me which table says what.",
+      "answer": "The model stopped responding, so this reply was cut short. Please ask again.",
+      "latency_s": 120.56,
+      "http_status": 200
+    },
+    {
+      "turn": 3,
+      "question": "Which was the last workflow action?",
+      "answer": "Workflow history for 2026/0158/02/001804 (6 step(s)):\n  1. 2026-09-08 — Intake → Sub Inspector Surveyor\n  2. 2026-09-08 — Sub Inspector Surveyor → Zonal Deputy Tahsildar [recommended]\n  3. 2026-09-16 — Zonal Deputy Tahsildar → Sub Inspector Surveyor [recommended]\n  4. 2026-09-18 — Sub Inspector Surveyor → Sub Inspector Surveyor [recommended]\n  5. 2026-09-22 — Sub Inspector Surveyor → Senior Draughtsman [recommended]\n  6. 2026-09-23 — Senior Draughtsman → Deputy Inspector Surveyor [recommended]\nCurrently at: Deputy Inspector Surveyor (status pending, stage Open).",
+      "latency_s": 3.71,
+      "http_status": 200
+    },
+    {
+      "turn": 4,
+      "question": "What did the Tahsildar record?",
+      "answer": "The model stopped responding, so this reply was cut short. Please ask again.",
+      "latency_s": 120.81,
+      "http_status": 200
+    },
+    {
+      "turn": 5,
+      "question": "Does the Approved remark mean the full application is closed?",
+      "answer": "<div class='table-intro'>No remark is recorded on the workflow of this application (a step with no note, or just &#x27;-&#x27;, is not a remark).</div>",
+      "latency_s": 0.36,
+      "http_status": 200
+    },
+    {
+      "turn": 6,
+      "question": "Check the UAREG table too.",
+      "answer": "I'm not sure what you mean. Please ask about an application, survey number, service, field visit, or workflow.",
+      "latency_s": 3.87,
+      "http_status": 200
+    },
+    {
+      "turn": 7,
+      "question": "Why are there two operation rows?",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Operation code</td><td>01 (a code the register does not define)</td></tr><tr><td>[op 04, slno 1] Operation code</td><td>04 (a code the register does not define)</td></tr></tbody></table></div></div>",
+      "latency_s": 0.8,
+      "http_status": 200
+    },
+    {
+      "turn": 8,
+      "question": "Which value is the current survey number?",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Survey no / sub-division no</td><td>161 / 0</td></tr><tr><td>[op 04, slno 1] Survey no / sub-division no</td><td>161 / 0</td></tr></tbody></table></div></div>",
+      "latency_s": 0.87,
+      "http_status": 200
+    },
+    {
+      "turn": 9,
+      "question": "Is there an approval-file reference?",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0158/02/001804 (parcel modification)</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>[op 01, slno 1] Approval file no / date</td><td>not recorded / not recorded</td></tr><tr><td>[op 04, slno 1] Approval file no / date</td><td>not recorded / not recorded</td></tr></tbody></table></div></div>",
+      "latency_s": 1.06,
+      "http_status": 200
+    },
+    {
+      "turn": 10,
+      "question": "What information is still missing before you can definitively say it is completed?",
+      "answer": "<div class='table-intro'>No application-information record is held for 2026/0158/02/001804.</div>",
+      "latency_s": 1.16,
+      "http_status": 200
+    }
+  ]
+}

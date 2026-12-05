@@ -111,6 +111,7 @@ from backend.services.postgres import (
     get_officer_workload,
     get_officer_workload_applications,
     get_application_detail,
+    get_application_detail_or_register,
     get_survey_detail,
     get_survey_owners,
     get_unscheduled_visits,
@@ -1352,9 +1353,9 @@ async def dispatch_intent_stream(
             # same wording as the non-streaming path.
             is_tamil_lang = language in ("ta", "tanglish")
             if is_tamil_lang:
-                _prefetch_text = "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும். (எ.கா: 2026/0154/28/NNNNNN)"
+                _prefetch_text = "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும். (எ.கா: 2026/0154/02/NNNNNN)"
             else:
-                _prefetch_text = "Please specify which application you're asking about. For example: 2026/0154/28/NNNNNN"
+                _prefetch_text = "Please specify which application you're asking about. For example: 2026/0154/02/NNNNNN"
             structured_data = {"found": False, "query_type": "Application Details"}
 
 
@@ -1805,9 +1806,9 @@ async def dispatch_intent_stream(
             # No app number provided - ask user for it
             is_tamil_lang = language in ("ta", "tanglish")
             if is_tamil_lang:
-                _prefetch_text = "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும். (எ.கா: 2026/0154/28/NNNNNN)"
+                _prefetch_text = "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும். (எ.கா: 2026/0154/02/NNNNNN)"
             else:
-                _prefetch_text = "Please specify which application you're asking about. For example: 2026/0154/28/NNNNNN"
+                _prefetch_text = "Please specify which application you're asking about. For example: 2026/0154/02/NNNNNN"
             structured_data = {"found": False, "query_type": "Sale Deed Verification"}
         else:
             structured_data = await get_application_detail(db, app_number, officer=officer)
@@ -1840,7 +1841,7 @@ async def dispatch_intent_stream(
             # Multiple application numbers detected — fetch details for each
             _multi_details = []
             for _an in _app_numbers_in_msg:
-                _det = await get_application_detail(db, _an, officer=officer)
+                _det = await get_application_detail_or_register(db, _an, officer=officer)
                 _multi_details.append(_det)
             _appl_focus = _asks_applicant_focus(message)
             structured_data = {
@@ -2242,7 +2243,7 @@ async def dispatch_intent_stream(
         if not resolved_app_dl:
             structured_data = {
                 "found": False,
-                "message": "Please specify an application number, e.g. 2026/0154/28/NNNNNN, to check the deadline."
+                "message": "Please specify an application number, e.g. 2026/0154/02/NNNNNN, to check the deadline."
             }
         else:
             app_res_dl = await db.execute(

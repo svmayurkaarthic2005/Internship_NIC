@@ -223,11 +223,13 @@ class TestSemanticClassifierNonRegression:
     def test_existing_greeting_still_active(self, monkeypatch):
         from backend.services.chatbot import semantic_intent as si
         si._matrix, si._labels = None, []
+        si._build()   # P3.6.3: a request abstains rather than wait out a cold real-model build, so warm it as start-up does
         assert asyncio.run(si.classify("hello there")) == "greeting"
 
     def test_existing_hard_negative_still_refused(self, monkeypatch):
         from backend.services.chatbot import semantic_intent as si
         si._matrix, si._labels = None, []
+        si._build()   # warmed, so None means "refused", not "abstained while cold"
         assert asyncio.run(si.classify("what is isd", has_domain_term=False)) is None
 
     def test_identity_question_is_caught_before_semantic_classifier_ever_runs(self):

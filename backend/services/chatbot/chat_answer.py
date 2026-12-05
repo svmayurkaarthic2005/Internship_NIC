@@ -424,9 +424,9 @@ async def build_answer(
             # User is asking a specific question about an application but didn't provide the number
             is_tamil = language in ("ta", "tanglish")
             if is_tamil:
-                response_text = "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும். (எ.கா: 2026/0154/28/NNNNNN)"
+                response_text = "தயவுசெய்து விண்ணப்ப எண்ணை குறிப்பிடவும். (எ.கா: 2026/0154/02/NNNNNN)"
             else:
-                response_text = "Please provide the application number (e.g., 2026/0154/28/NNNNNN) so I can help you with that information."
+                response_text = "Please provide the application number (e.g., 2026/0154/02/NNNNNN) so I can help you with that information."
             logger.info("User asked about application field without providing app number - prompted for app number")
 
         if not response_text and intent == "application_status" and app_no:

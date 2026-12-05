@@ -1,0 +1,41 @@
+{
+  "chain": "Chain1_045470",
+  "session_id": "76274623-596b-4f6c-9397-514d7098d812",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "I am reviewing application 2026/0153/02/045470. The register identifies it as a transfer relating to survey number 110, subdivision 2 and old patta 75100. I want to understand why this application ended the way it did rather than just seeing the current status. Please trace it from submission through the SIS desk to the final desk, include the dates of each transition, the recommendations and the remarks, and explain the actual reason recorded for its rejection. Also distinguish the application status from the transaction remarks.",
+      "answer": "<div><strong>1. dates of each transition of 2026/0153/02/045470</strong></div>\nThe Submission Date for 2026/0153/02/045470 is: 2026-08-29\n\n<div><strong>2. recommendations and the remarks of 2026/0153/02/045470</strong></div>\n<div class='table-intro'>Remarks recorded on 2026/0153/02/045470:</div><table class='data-table'><thead><tr><th>Desk</th><th>Date</th><th>Remark</th></tr></thead><tbody><tr><td>Zonal Tahsildar</td><td>2026-09-13</td><td>[N/06]//NO LINK from RH வேதராமன் மகன் பாலசுப்பிரமணியன்/ N-Parent /Linked Documents are not submitted</td></tr></tbody></table>\n\n<div><strong>3. explain the actual reason recorded for its rejection. Also distinguish the application status from the transaction remarks of 2026/0153/02/045470</strong></div>\n<div class='table-intro'>Transaction status: 02/06 (a code the register does not define)  [2026/0153/02/045470]</div>",
+      "latency_s": 1.39,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "Who handled it immediately before it reached the final desk, and on what date?",
+      "answer": "Details for application 2026/0153/02/045470:\n• **Current Stage**: N/A\n• **Submission Date**: N/A",
+      "latency_s": 0.53,
+      "http_status": 200
+    },
+    {
+      "turn": 3,
+      "question": "What exactly was missing? Was the problem with the original ownership document, a linked document or something else?",
+      "answer": "<div class='table-intro'>Missing documents: none recorded  [2026/0153/02/045470]</div>",
+      "latency_s": 0.72,
+      "http_status": 200
+    },
+    {
+      "turn": 4,
+      "question": "Can you compare the final remark in the transfer table with the final remark in the workflow history? Are they describing the same problem?",
+      "answer": "<div class='table-intro'>Remarks recorded on 2026/0153/02/045470:</div><table class='data-table'><thead><tr><th>Desk</th><th>Date</th><th>Remark</th></tr></thead><tbody><tr><td>Zonal Tahsildar</td><td>2026-09-13</td><td>[N/06]//NO LINK from RH வேதராமன் மகன் பாலசுப்பிரமணியன்/ N-Parent /Linked Documents are not submitted</td></tr></tbody></table>",
+      "latency_s": 0.52,
+      "http_status": 200
+    },
+    {
+      "turn": 5,
+      "question": "What was the registration document number, where was it registered and on what date? Don't confuse that with the application submission date.",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045470 (full-field transfer)</h3><span class='data-table-count'>4 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Registration document no</td><td>R/17/1/11822/2026</td></tr><tr><td>Registered at</td><td>Ambattur</td></tr><tr><td>Registered on</td><td>28-08-2026</td></tr><tr><td>Submitted</td><td>2026-08-29 13:33:34</td></tr></tbody></table></div></div>",
+      "latency_s": 0.89,
+      "http_status": 200
+    }
+  ]
+}

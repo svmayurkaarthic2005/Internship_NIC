@@ -1,0 +1,34 @@
+{
+  "chain": "Chain17_servicecode0165",
+  "session_id": "9bae637a-a393-4c2f-b86c-29693cef4eac",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "Look at application 2026/0165/02/000043. I want its application information, current register status and workflow history. Then check whether there is a specialized correction-modification, UAREG, Natham, F-Line or TSLR detail record for this particular application. Don't invent module-specific details if the source table does not hold a matching row.",
+      "answer": "<div><strong>1. current register status and workflow history of 2026/0165/02/000043</strong></div>\nApplication **2026/0165/02/000043** is outside your assigned ward jurisdiction (1 (021) Orakadam (Ward:A), 5 (061) Athipet (Ward:G)).\n\nYou do not have access to its details.\n\n<div><strong>2. check whether there is a specialized correction-modification of 2026/0165/02/000043</strong></div>\nApplication **2026/0165/02/000043** is outside your assigned ward jurisdiction (1 (021) Orakadam (Ward:A), 5 (061) Athipet (Ward:G)).\n\nYou do not have access to its details.\n\n<div><strong>3. F-Line or TSLR detail record for this particular application. Don&#x27;t invent module-specific details if the source table does not hold a matching row of 2026/0165/02/000043</strong></div>\nApplication **2026/0165/02/000043** is outside your assigned ward jurisdiction (1 (021) Orakadam (Ward:A), 5 (061) Athipet (Ward:G)).\n\nYou do not have access to its details.",
+      "latency_s": 0.53,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "Which source tables actually contain this application?",
+      "answer": "Application **2026/0165/02/000043** is outside your assigned ward jurisdiction (1 (021) Orakadam (Ward:A), 5 (061) Athipet (Ward:G)).\n\nYou do not have access to its details.",
+      "latency_s": 0.29,
+      "http_status": 200
+    },
+    {
+      "turn": 3,
+      "question": "Which specialized detail sources have no matching record?",
+      "answer": "CSC 101, Sub-Registrar 19, Citizen portal 10 (of 130 in your jurisdiction). CSC leads Citizen portal by 91.",
+      "latency_s": 0.26,
+      "http_status": 200
+    },
+    {
+      "turn": 4,
+      "question": "Can you still provide a register-level application answer without pretending a module-specific record exists?",
+      "answer": "The model stopped responding, so this reply was cut short. Please ask again.",
+      "latency_s": 124.91,
+      "http_status": 200
+    }
+  ]
+}

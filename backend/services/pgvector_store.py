@@ -22,13 +22,16 @@ Public API
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+import time
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Tuple
 
 import psycopg2
 import psycopg2.extras
 from pgvector.psycopg2 import register_vector
 
 from backend.config import settings
+from backend.services import embeddings as _emb
 from backend.services.embeddings import batch_embed, generate_embedding
 from backend.services.reranker import (
     format_citation,
@@ -152,132 +155,215 @@ def _refuse_during_chat(action: str) -> None:
 # add_documents
 # ---------------------------------------------------------------------------
 
-def add_documents(docs: List[Dict[str, Any]]) -> None:
+@dataclass
+class IngestResult:
+    """What an ingestion run actually did. `complete` is True only if nothing was skipped, failed or left over."""
+    total: int = 0
+    unchanged: int = 0                       # already stored with identical content + metadata: not re-embedded
+    written: int = 0
+    skipped_invalid: List[Tuple[str, str]] = field(default_factory=list)   # (chunk_id, reason)
+    failed: List[Tuple[str, str]] = field(default_factory=list)            # (chunk_id, reason)
+    pending: List[str] = field(default_factory=list)                       # never attempted: the run stopped first
+    stopped_reason: Optional[str] = None
+    batches: int = 0
+    retries: int = 0
+    backoff_seconds: float = 0.0
+
+    @property
+    def complete(self) -> bool:
+        return not (self.skipped_invalid or self.failed or self.pending or self.stopped_reason)
+
+    @property
+    def state(self) -> str:
+        return "complete" if self.complete else "incomplete"
+
+    def summary(self) -> Dict[str, Any]:
+        return {"state": self.state, "total": self.total, "unchanged": self.unchanged, "written": self.written,
+                "skipped_invalid": len(self.skipped_invalid), "failed": len(self.failed),
+                "pending": len(self.pending), "stopped_reason": self.stopped_reason, "batches": self.batches,
+                "retries": self.retries, "backoff_seconds": round(self.backoff_seconds, 1)}
+
+
+_LANG_NORMALISE = {"english": "en", "tamil": "ta"}
+
+
+def _row_params(doc: Dict[str, Any], content: str, chunk_id: str) -> Dict[str, Any]:
+    meta = doc.get("metadata") or {}
+    raw_lang = meta.get("language", "en")
+    return {
+        "chunk_id": chunk_id, "content": content,
+        "source": meta.get("source"), "category": meta.get("category"), "section": meta.get("section"),
+        "language": _LANG_NORMALISE.get(raw_lang, raw_lang),
+        "page": meta.get("page_number") or meta.get("page") or 0,
+        "service_code": meta.get("service_code"),
+        "document_type": meta.get("document_type") or meta.get("category"),
+        "effective_date": meta.get("effective_date"), "version": meta.get("version"),
+    }
+
+
+_FINGERPRINT_COLS = ("content", "source", "category", "section", "language", "page", "service_code",
+                     "document_type", "effective_date", "version")
+
+
+def _fingerprint(p: Dict[str, Any]) -> tuple:
+    return tuple(p.get(c) for c in _FINGERPRINT_COLS)
+
+
+_UPSERT_SQL = """
+    INSERT INTO knowledge_embeddings
+        (id, chunk_id, content, embedding,
+         source, category, section, language, page, service_code, document_type, effective_date, version, created_at, updated_at)
+    VALUES
+        (gen_random_uuid(), %(chunk_id)s, %(content)s, %(embedding)s,
+         %(source)s,   %(category)s, %(section)s,
+         %(language)s, %(page)s, %(service_code)s, %(document_type)s, %(effective_date)s, %(version)s, now(), now())
+    ON CONFLICT (chunk_id) DO UPDATE SET
+        content   = EXCLUDED.content,
+        embedding = EXCLUDED.embedding,
+        source    = EXCLUDED.source,
+        category  = EXCLUDED.category,
+        section   = EXCLUDED.section,
+        language  = EXCLUDED.language,
+        page      = EXCLUDED.page,
+        service_code   = EXCLUDED.service_code,
+        document_type  = EXCLUDED.document_type,
+        effective_date = EXCLUDED.effective_date,
+        version        = EXCLUDED.version,
+        updated_at = now()
+"""
+
+
+def add_documents(docs: List[Dict[str, Any]], *, batch_size: Optional[int] = None, force: bool = False,
+                  sleep=time.sleep) -> IngestResult:
     """
-    Embed and upsert document chunks into ``knowledge_embeddings``.
+    Embed and upsert document chunks into ``knowledge_embeddings``, and say what happened.
 
     Refused outright during a chat turn. The reference corpus is built offline
     by ``python -m backend.ingest``; a conversation reads it and never writes
     it, so a call arriving from a chat turn is a bug, not a feature.
 
-    Accepts the following dict shape per document:
+    Accepts the following dict shape per document (``content`` or its alias ``text``)::
 
-    .. code-block:: python
+        {"id": str, "content": str, "metadata": {"document_name", "source", "category", "section",
+                                                 "language", "page_number", ...}}
 
-        {
-            "id":       str,          # unique chunk_id
-            "content":  str,          # text to embed  (preferred key)
-            "text":     str,          # alias for "content" (also accepted)
-            "metadata": {
-                "document_name": str,
-                "source":        str,
-                "category":      str,
-                "section":       str,
-                "language":      str,   # 'english' / 'tamil' / 'tanglish'
-                "page_number":   int,
-            }
-        }
+    Write strategy (P3.6.4):
 
-    Language values are normalised:
-        ``"english"``  → ``"en"``
-        ``"tamil"``    → ``"ta"``
-        everything else passes through unchanged.
-
-    Embeddings are generated in one batch call to Ollama, then each row is
-    upserted individually inside a transaction.
+    * **Idempotent.** ``chunk_id`` is UNIQUE and the write is ``ON CONFLICT DO UPDATE``, so a retry or a second
+      run can never duplicate a chunk or its vector. A chunk already stored with identical content + metadata is
+      skipped without calling the embedding service (``force=True`` re-embeds everything) -- which is also the
+      RESUME mechanism: re-running after a failure processes only what is missing or changed.
+    * **Batched.** ``batch_size`` chunks per embedding call, each batch embedded and committed in its own
+      transaction, so successful work survives a later failure or a killed process. A vector is never written
+      without its text and the column is NOT NULL, so a half-indexed chunk cannot exist.
+    * **Bounded recovery.** Transient embedding errors are retried with exponential backoff (see
+      ``embeddings.embed_batch``); when the policy is exhausted the run STOPS (it does not keep hammering the
+      service) and reports the untouched chunks as ``pending``. Permanent errors (bad input, wrong vector size) are
+      not retried: the offending chunk is isolated and reported in ``failed``.
+    * **Never silent.** Empty / id-less chunks are returned in ``skipped_invalid``; the return value's
+      ``complete`` is True only when nothing was skipped, failed or left pending.
     """
     _refuse_during_chat("add documents to knowledge_embeddings")
+    result = IngestResult()
     if not docs:
         logger.warning("add_documents called with empty list")
-        return
+        return result
+    bs = max(1, batch_size or settings.EMBED_BATCH_SIZE)
+    before = _emb.stats()
 
-    # ── 1. Extract text content ──────────────────────────────────────────
-    contents: List[str] = []
-    for doc in docs:
-        text = doc.get("content") or doc.get("text") or ""
-        contents.append(text.strip())
+    # ── 1. Validate ──────────────────────────────────────────────────────
+    items: List[Tuple[str, Dict[str, Any]]] = []          # (chunk_id, params)
+    for n, doc in enumerate(docs):
+        content = (doc.get("content") or doc.get("text") or "").strip()
+        chunk_id = doc.get("id") or doc.get("chunk_id") or ""
+        if not chunk_id:
+            result.skipped_invalid.append((f"#{n}", "missing id"))
+        elif not content:
+            result.skipped_invalid.append((chunk_id, "empty content"))
+        else:
+            items.append((chunk_id, _row_params(doc, content, chunk_id)))
+    result.total = len(items) + len(result.skipped_invalid)
+    for cid, why in result.skipped_invalid:
+        logger.warning("ingest_chunk_skipped", chunk_id=cid, reason=why)
+    if not items:
+        return result
 
-    # ── 2. Generate embeddings in one batch call ─────────────────────────
-    logger.info(f"Generating embeddings for {len(contents)} chunks …")
-    try:
-        embeddings = batch_embed(contents)
-    except Exception as exc:
-        logger.error(f"Batch embedding failed: {exc}")
-        raise
-
-    # ── 3. Language normalisation map ───────────────────────────────────
-    _lang_map = {"english": "en", "tamil": "ta"}
-
-    # ── 4. Upsert each chunk ─────────────────────────────────────────────
     conn = _get_sync_conn()
     try:
-        with conn.cursor() as cur:
-            for doc, content, embedding in zip(docs, contents, embeddings):
-                if not content:
-                    logger.warning(
-                        f"Skipping doc '{doc.get('id')}': empty content"
-                    )
-                    continue
-
-                chunk_id = doc.get("id") or doc.get("chunk_id") or ""
-                if not chunk_id:
-                    logger.warning("Skipping doc with no 'id' field")
-                    continue
-
-                meta = doc.get("metadata") or {}
-                raw_lang = meta.get("language", "en")
-                language = _lang_map.get(raw_lang, raw_lang)
-                service_code = meta.get("service_code")
-                doc_type = meta.get("document_type") or meta.get("category")
-                effective_date = meta.get("effective_date")
-                version = meta.get("version")
-
+        # ── 2. What is already stored identically? (resume / idempotency) ───
+        todo: List[Tuple[str, Dict[str, Any]]] = items
+        if not force:
+            with conn.cursor() as cur:
                 cur.execute(
-                    """
-                    INSERT INTO knowledge_embeddings
-                        (id, chunk_id, content, embedding,
-                         source, category, section, language, page, service_code, document_type, effective_date, version, created_at, updated_at)
-                    VALUES
-                        (gen_random_uuid(), %(chunk_id)s, %(content)s, %(embedding)s,
-                         %(source)s,   %(category)s, %(section)s,
-                         %(language)s, %(page)s, %(service_code)s, %(document_type)s, %(effective_date)s, %(version)s, now(), now())
-                    ON CONFLICT (chunk_id) DO UPDATE SET
-                        content   = EXCLUDED.content,
-                        embedding = EXCLUDED.embedding,
-                        source    = EXCLUDED.source,
-                        category  = EXCLUDED.category,
-                        section   = EXCLUDED.section,
-                        language  = EXCLUDED.language,
-                        page      = EXCLUDED.page,
-                        service_code   = EXCLUDED.service_code,
-                        document_type  = EXCLUDED.document_type,
-                        effective_date = EXCLUDED.effective_date,
-                        version        = EXCLUDED.version,
-                        updated_at = now()
-                    """,
-                    {
-                        "chunk_id":  chunk_id,
-                        "content":   content,
-                        "embedding": embedding,
-                        "source":    meta.get("source"),
-                        "category":  meta.get("category"),
-                        "section":   meta.get("section"),
-                        "language":  language,
-                        "page":           meta.get("page_number") or meta.get("page") or 0,
-                        "service_code":   service_code,
-                        "document_type":  doc_type,
-                        "effective_date": effective_date,
-                        "version":        version,
-                    },
-                )
-        conn.commit()
-        logger.info(f"Successfully upserted {len(docs)} chunks into pgvector")
-    except Exception as exc:
-        conn.rollback()
-        logger.error(f"add_documents DB error: {exc}")
-        raise
+                    "SELECT chunk_id, " + ", ".join(_FINGERPRINT_COLS) + " FROM knowledge_embeddings "
+                    "WHERE chunk_id = ANY(%s)", ([cid for cid, _ in items],))
+                stored = {r[0]: tuple(r[1:]) for r in cur.fetchall()}
+            conn.rollback()                                  # end the read-only transaction
+            todo = [(cid, p) for cid, p in items if stored.get(cid) != _fingerprint(p)]
+            result.unchanged = len(items) - len(todo)
+
+        # ── 3. Embed + commit batch by batch ─────────────────────────────
+        for start in range(0, len(todo), bs):
+            batch = todo[start:start + bs]
+            rest_ids = [cid for cid, _ in todo[start:]]
+            try:
+                vectors = _emb.embed_batch([p["content"] for _, p in batch], sleep=sleep)
+                good = list(zip(batch, vectors))
+            except _emb.EmbeddingRetriesExhausted as exc:
+                result.stopped_reason = f"embedding service unavailable: {exc}"
+                result.pending += rest_ids
+                break
+            except Exception as exc:
+                # embed_batch turns every transient error into EmbeddingRetriesExhausted, so what reaches here is
+                # permanent: isolate the offending chunk(s) instead of failing the whole batch.
+                good, rejected, stop = _isolate_rejected(batch, sleep)
+                result.failed += rejected
+                if stop or (len(batch) > 1 and not good):
+                    result.stopped_reason = stop or "every chunk of a batch was rejected (systemic input or model error)"
+                    seen = {i[0][0] for i in good} | {cid for cid, _ in rejected}
+                    result.pending += [cid for cid, _ in batch if cid not in seen]       # not reached, not lost
+                    result.pending += [cid for cid, _ in todo[start + len(batch):]]
+            try:
+                with conn.cursor() as cur:
+                    for (cid, p), vec in good:
+                        cur.execute(_UPSERT_SQL, {**p, "embedding": vec})
+                conn.commit()
+                result.written += len(good)
+                result.batches += 1
+            except Exception as exc:
+                conn.rollback()
+                logger.error("ingest_batch_write_failed", error=type(exc).__name__)
+                result.failed += [(cid, f"database write failed: {type(exc).__name__}") for (cid, _), _v in good]
+                result.stopped_reason = f"database write failed: {type(exc).__name__}"
+                result.pending += [cid for cid, _ in todo[start + len(batch):]]
+                break
+            if result.stopped_reason:
+                break
     finally:
         conn.close()
+
+    after = _emb.stats()
+    result.retries = int(after["retries"] - before["retries"])
+    result.backoff_seconds = after["backoff_seconds"] - before["backoff_seconds"]
+    logger.info("ingest_finished", **result.summary())
+    return result
+
+
+def _isolate_rejected(batch, sleep):
+    """A batch was rejected as a whole for a permanent reason: find the offending chunk(s) by embedding one at a
+    time. Returns (good [(item, vector)], rejected [(chunk_id, reason)], stop_reason or None)."""
+    good, rejected = [], []
+    for item in batch:
+        cid, p = item
+        try:
+            good.append((item, _emb.embed_batch([p["content"]], sleep=sleep)[0]))
+        except _emb.EmbeddingRetriesExhausted as exc:
+            return good, rejected, f"embedding service unavailable: {exc}"
+        except Exception as exc:
+            if _emb.is_transient(exc):
+                return good, rejected, f"embedding service error: {type(exc).__name__}"
+            rejected.append((cid, f"rejected by embedding service: {type(exc).__name__}: {str(exc)[:120]}"))
+    return good, rejected, None
 
 
 # ---------------------------------------------------------------------------

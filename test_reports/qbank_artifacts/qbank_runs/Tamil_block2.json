@@ -1,0 +1,20 @@
+{
+  "chain": "Tamil_block2",
+  "session_id": "6cdbdfe5-7322-4790-b075-22a1d589f153",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "2026/0153/02/045470-la application submit date-um registration date-um enna difference?",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>2026/0153/02/045470</h3><span class='data-table-count'>10 பதிவுகள்</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>புலம்</th><th>விவரம்</th></tr></thead><tbody class='table-body-rows'><tr><td>✔ பழைய பட்டா (மாற்றம்) vs பழைய உரிமையாளர் பட்டா</td><td>75100  |  75100</td></tr><tr><td colspan='2'>ZDT பட்டாவை ஒப்பிட புதிய உரிமையாளர் பதிவு இல்லை</td></tr><tr><td>பழைய பட்டா vs ZDT பட்டா</td><td>75100  |  பதிவில்லை</td></tr><tr><td colspan='2'>ZDT பட்டா இன்னும் வழங்கப்படவில்லை</td></tr><tr><td colspan='2'>ஒப்பிட புதிய உரிமையாளர் பதிவு இல்லை</td></tr><tr><td>பழைய கதவு எண் vs புதிய</td><td>பதிவில்லை  |  பதிவில்லை</td></tr><tr><td>✔ பழைய தெரு vs தற்போதைய தெரு குறியீடு</td><td>0000  |  0000</td></tr><tr><td>✔ பழைய vs புதிய மொத்த வரி</td><td>0.00  |  0.00</td></tr><tr><td>வரி விகிதம்</td><td>பதிவில்லை</td></tr><tr><td colspan='2'>மொத்த வரி மாறவில்லை.</td></tr><tr><td colspan='2'>வாங்கிய பரப்பு பதிவில்லை; விண்ணப்ப பரப்பளவு 0 ha 2 ares 1 sq.m = 201 sq.m.</td></tr><tr><td>காரணம்</td><td>Sale deed; பதிவு ஆவணம்: R/17/1/11822/2026; வாரிசு சான்றிதழ்: பதிவில்லை; நீதிமன்ற ஆணை: பதிவில்லை.</td></tr><tr><td colspan='2'>Sale deed பதிவு செய்யப்பட்ட ஆவணம்; பதிவு ஆவண எண் பதிவாகியுள்ளது.</td></tr><tr><td colspan='2'>வாரிசு / நீதிமன்ற விவரங்கள் இல்லை; இது ஆவணம் மூலமான மாற்றத்துக்கு பொருந்தும்.</td></tr><tr><td>SIS பரிந்துரை</td><td>N; பரிவர்த்தனை நிலை: 02/06.</td></tr><tr><td colspan='2'>குழு எண்கள் காலி; ஒப்பிட எதுவும் இல்லை</td></tr><tr><td>உரிமையாளர் திருத்த காரண குறியீடு</td><td>பதிவில்லை</td></tr><tr><td>நேரடி மாற்றம்</td><td>பதிவில்லை; வகை: பதிவில்லை</td></tr><tr><td colspan='2'>(✔ பொருந்தும், ✘ வேறுபடும், – ஒப்பிட இயலாது)</td></tr></tbody></table></div></div>",
+      "latency_s": 0.41,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "Andha application reject aana exact reason enna? Workflow remarks-um transfer remarks-um compare pannu.",
+      "answer": "<div class='table-intro'>மாற்றத்துக்கான காரணம்: Sale deed  [2026/0153/02/045470]</div>",
+      "latency_s": 0.72,
+      "http_status": 200
+    }
+  ]
+}

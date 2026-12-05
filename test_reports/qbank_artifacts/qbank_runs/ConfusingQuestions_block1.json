@@ -1,0 +1,34 @@
+{
+  "chain": "ConfusingQuestions_block1",
+  "session_id": "9439e786-16bf-491f-b995-dee0ca59c6cc",
+  "turns": [
+    {
+      "turn": 1,
+      "question": "Investigate 2026/0154/02/012766.",
+      "answer": "Here are the details for 2026/0154/02/012766. Type: ISD, Status: Approved, Stage: COMPLETED, Applicant: Dhanalashmi, Survey No: 76.",
+      "latency_s": 0.49,
+      "http_status": 200
+    },
+    {
+      "turn": 2,
+      "question": "The application contains multiple subdivision numbers, so how many applications are there?",
+      "answer": "<div class='data-table-card'><div class='data-table-header'><div class='data-table-title-section'><span class='data-table-icon'>📋</span><h3 class='data-table-title'>For application 2026/0154/02/012766</h3><span class='data-table-count'>2 records</span></div><button class='btn-copy-table' onclick='window.copyTableData(this)'>Copy</button></div><div class='data-table-container'><table class='data-table'><thead><tr><th>FIELD</th><th>DETAILS</th></tr></thead><tbody class='table-body-rows'><tr><td>Temporary sub-division numbers</td><td>2/T1, 2/T2</td></tr><tr><td>New (final) sub-division number</td><td>2, 4</td></tr></tbody></table></div></div>",
+      "latency_s": 1.82,
+      "http_status": 200
+    },
+    {
+      "turn": 3,
+      "question": "There is a blank new patta number. Does that mean the application was rejected?",
+      "answer": "<div class='table-intro'>No full-field patta transfer record is held for application 2026/0154/02/012766. Only an NISD (0153) file carries one.</div>",
+      "latency_s": 0.61,
+      "http_status": 200
+    },
+    {
+      "turn": 4,
+      "question": "The application shows a visit date but I cannot see a completed visit. Did someone actually visit?",
+      "answer": "<div class='table-intro'><strong>Completed Field Visits</strong>: Found <strong>10</strong> field visit(s)</div><table class='data-table'><thead><tr><th>Application No.</th><th>Survey No.</th><th>Sub-Divisions</th><th>Block</th><th>Type</th><th>Status</th><th>Scheduled Date</th></tr></thead><tbody><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/012766')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/012766</a></td><td>76</td><td>76/4, 76/2</td><td>0025</td><td>ISD</td><td>Completed</td><td>2026-08-25</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/013642')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013642</a></td><td>103</td><td>103/11</td><td>0003</td><td>ISD</td><td>Completed</td><td>2026-09-01</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/013710')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013710</a></td><td>54</td><td>54/4, 54/1, 54/3</td><td>0005</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/012834')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/012834</a></td><td>75</td><td>75/1, 75/4</td><td>0033</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/013534')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013534</a></td><td>60</td><td>60/4, 60/3, 60/1</td><td>0050</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/013180')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013180</a></td><td>72</td><td>72/4, 72/1</td><td>0007</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/013567')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013567</a></td><td>26</td><td>26/7, 26/1</td><td>0002</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/013563')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/013563</a></td><td>4</td><td>4/3, 4/1</td><td>0034</td><td>ISD</td><td>Completed</td><td>2026-09-17</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/014646')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/014646</a></td><td>7</td><td>7/14, 7/1</td><td>0002</td><td>ISD</td><td>Completed</td><td>2026-09-18</td></tr><tr><td><a href='javascript:void(0)' class='app-table-link' onclick=\"window.handleAppClick('2026/0154/02/014614')\" style='color:#2563eb;text-decoration:underline;cursor:pointer;font-weight:600;'>2026/0154/02/014614</a></td><td>13/1</td><td>13/1/6, 13/1/1</td><td>0008</td><td>ISD</td><td>Completed</td><td>2026-09-18</td></tr></tbody></table>",
+      "latency_s": 0.45,
+      "http_status": 200
+    }
+  ]
+}

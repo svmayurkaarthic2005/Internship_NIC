@@ -327,20 +327,26 @@ async def stream_chat_message(
             # stream's telemetry record is finalised: when it ends, is abandoned or is cancelled.
             current_request_id.set(metrics.request_id)
             current_metrics.set(metrics)   # set here: the generator runs in the response's own task
+            completed = True   # the closing frame is sent only for a stream that really finished
             try:
                 async for chunk in chunks:
                     if await raw_request.is_disconnected():
                         logger.info(f"Client disconnected early for session {request.session_id}")
                         metrics.mark_failure("client_disconnected", "Client disconnected mid-stream")
+                        completed = False
                         break
                     _raw = chunk if isinstance(chunk, bytes) else str(chunk).encode("utf-8")
+                    if b'"error": true' in _raw:
+                        completed = False
+                        metrics.mark_failure("stream_error", "backend error frame")
                     if metrics.intent is None and b'"intent"' in _raw:
                         try:
                             metrics.intent = json.loads(_raw.decode("utf-8").split("data: ", 1)[1]).get("intent")
                         except (ValueError, IndexError, AttributeError):
                             pass
                     yield chunk
-                yield b'data: {"done": true}\n\n'
+                if completed:
+                    yield b'data: {"done": true}\n\n'
             except asyncio.CancelledError:
                 logger.info(f"Stream task cancelled for session {request.session_id}")
                 metrics.mark_failure("cancelled", "Stream task cancelled")
@@ -487,6 +493,7 @@ async def _extract_bounded(ext: str, raw: bytes):
 
 @router.post("/upload", response_model=StandardResponse)
 async def upload_chat_file(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     session_id: str = Form(...),
     db: AsyncSession = Depends(get_db),
@@ -612,6 +619,15 @@ async def upload_chat_file(
     if doc.csv_row_count is not None:
         msg += (f" {doc.csv_row_count} data row(s) stored, so counts and totals "
                 f"are computed from the rows themselves.")
+    # Upload ends at extraction + storage. Vector indexing is a separate, background and resumable step: the
+    # NULL-vector chunks are the persistent pending work (the sweep finds them after a restart); this task only
+    # starts it sooner. The response never waits for Ollama.
+    indexing = await attachment_store.indexing_status(db, doc.id)
+    if indexing["state"] in ("pending", "partial"):
+        from backend.database import AsyncSessionLocal
+        background_tasks.add_task(attachment_store.index_document_background, AsyncSessionLocal, doc.id)
+        msg += (" Its full text is stored and can be read now; semantic indexing continues in the background "
+                "(until then, questions about it use keyword matching).")
     retired = getattr(doc, "retired_filenames", None) or []
     if retired:
         msg += (f" This session keeps only the newest "
@@ -635,8 +651,12 @@ async def upload_chat_file(
     return StandardResponse.success_response(
         data={"supported": True, "document_id": str(doc.id), "filename": name,
               "extraction_status": doc.extraction_status,
+              "extraction": {"status": "completed" if doc.extraction_status == doc_extract.STATUS_OK
+                             else doc.extraction_status,
+                             "partial": bool(extracted.failed_ocr_pages)},
               "chars": doc.char_count, "pages": doc.page_count,
               "chunks": doc.chunk_count, "csv_rows": doc.csv_row_count,
+              "indexing": indexing,
               "truncated": extracted.truncated,
               "ocr_pages": extracted.ocr_pages,
               "failed_ocr_pages": extracted.failed_ocr_pages,
@@ -682,9 +702,12 @@ async def list_session_attachments(
             return d.extraction_status  # 'no_extractable_text' | 'failed'
         return "active"
 
+    index_by_doc = {d.id: (await attachment_store.indexing_status(db, d.id))
+                    for d in docs if _status(d) == "active"}
     return StandardResponse.success_response(
         data={"attachments": [
             {"document_id": str(d.id), "filename": d.filename,
+             "indexing": index_by_doc.get(d.id),
              "type": d.file_ext, "chars": d.char_count, "pages": d.page_count,
              "csv_rows": d.csv_row_count,
              "extraction_status": d.extraction_status,
@@ -696,6 +719,31 @@ async def list_session_attachments(
             "count": sum(1 for d in docs if _status(d) == "active"),
             "max_files": settings.UPLOAD_MAX_DOCS_PER_SESSION},
         message="Attachments retrieved successfully")
+
+
+@router.get("/sessions/{session_id}/attachments/{document_id}/indexing", response_model=StandardResponse)
+async def attachment_indexing_status(
+    session_id: str,
+    document_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_officer: OfficerContext = Depends(get_current_officer),
+):
+    """Vector-indexing state of one attachment the officer owns. Read-only: polling this never starts embedding,
+    never re-reads the file. 404 for a document that is not the officer's, is gone, or has expired."""
+    try:
+        await attachment_store.verify_session(db, session_id, current_officer.officer_id)
+    except attachment_store.AttachmentAccessError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    doc = next((d for d in await attachment_store.recent_documents(db, current_officer.officer_id, session_id)
+                if str(d.id) == document_id), None)
+    if doc is None or not doc.is_active or (doc.expires_at and doc.expires_at <= datetime.now(timezone.utc)):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found or expired.")
+    return StandardResponse.success_response(
+        data={"document_id": document_id,
+              "extraction": {"status": "completed" if doc.extraction_status == doc_extract.STATUS_OK
+                             else doc.extraction_status},
+              "indexing": await attachment_store.indexing_status(db, doc.id)},
+        message="Indexing status retrieved")
 
 
 @router.get("/sessions/{session_id}/attachments/{document_id}/preview",

@@ -115,12 +115,29 @@ class Settings(BaseSettings):
     # HTTP timeouts on the Ollama chat and embedding clients.
     LLM_HTTP_READ_TIMEOUT: float = 100.0
     EMBED_TIMEOUT_SECONDS: float = 15.0
+    # After an embedding transport failure / timeout, calls fail instantly for this long (P3.6.3).
+    EMBED_COOLDOWN_SECONDS: float = 30.0
+    # Batch policy (P3.6.4): knowledge-base ingestion and attachment indexing recover instead of failing fast.
+    EMBED_DIMENSIONS: int = 768                  # nomic-embed-text; a different size is a permanent error
+    EMBED_BATCH_SIZE: int = 16                   # chunks per embedding call and per committed transaction
+    EMBED_BATCH_MAX_ATTEMPTS: int = 5            # attempts per batch before giving up (transient errors only)
+    EMBED_BATCH_BASE_DELAY_SECONDS: float = 2.0  # backoff 2, 4, 8, 16 ... capped
+    EMBED_BATCH_MAX_DELAY_SECONDS: float = 20.0
+    EMBED_BATCH_MAX_CONCURRENCY: int = 1         # simultaneous batch embedding calls per process
+    UPLOAD_INDEX_MAX_CONCURRENT_DOCS: int = 2   # background vector-indexing jobs running at once in this process
     # How long Ollama keeps the chat model in memory after the last request.
     LLM_KEEP_ALIVE: str = "30m"
     # "active" (default): semantic_intent.classify() can override intent to "greeting".
     # "shadow": it still runs and logs what it would have predicted, but never overrides
     # routing -- for trying a new prototype category safely before switching it to active.
     SEMANTIC_INTENT_MODE: str = "active"
+    # Semantic router resilience (P3.6.3). The router is optional: past any of these budgets it
+    # abstains and the deterministic pipeline answers. All are seconds except MAX_WORKERS.
+    SEMANTIC_INIT_WAIT_SECONDS: float = 3.0      # how long ONE request waits for a cold prototype build
+    SEMANTIC_INIT_TIMEOUT_SECONDS: float = 45.0  # the shared background build gives up after this
+    SEMANTIC_SCORE_TIMEOUT_SECONDS: float = 5.0  # one message embedding + cosine
+    SEMANTIC_COOLDOWN_SECONDS: float = 30.0      # no embedding attempts after a failed build / repeated failures
+    SEMANTIC_MAX_WORKERS: int = 2                # dedicated threads; the default executor is never used
 
     # ── Agent (LLM tool-calling) layer ───────────────────────────────────
     # The ~60 deterministic handlers stay the primary path. The agent runs
